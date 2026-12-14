@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Painel de Ordens de Produção - V48</title>
+<title>Painel de Ordens de Produção - V49</title>
 <style>
 :root {
   --verde:#064d36; --verde2:#0b6548; --verde3:#eaf5ec; --amarelo:#ffb617;
@@ -80,6 +80,8 @@ td.obs{white-space:normal;min-width:360px;max-width:560px;line-height:1.4;overfl
 .dias-aberto-head{width:54px;min-width:54px;max-width:54px;text-align:center;white-space:normal;line-height:1.05}
 td.dias-aberto{width:54px;min-width:54px;max-width:54px;text-align:center;font-weight:900;white-space:normal}
 td.qtd-final{color:var(--azul);font-weight:950}
+.qtd-link{all:unset;cursor:pointer;color:var(--azul);font-weight:950;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;border-radius:6px;padding:1px 4px;margin:-1px -4px}
+.qtd-link:hover,.qtd-link:focus-visible{background:#e6efff;text-decoration-style:solid;outline:none}
 .tag{display:inline-block;border-radius:999px;padding:4px 7px;font-size:9px;font-weight:900;white-space:nowrap}
 .tag-finalizada{background:#e7f0ff;color:#0758b8}
 .tag-producao{background:#dff6e6;color:#087735}
@@ -141,7 +143,19 @@ body.view-apont .kpi-controls,body.view-apont .supervisors,body.view-apont .work
 .ap-filtros-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .ap-hint{font-size:10.5px;color:var(--cinza);font-weight:650}
 .ap-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;align-items:end}
-@media(min-width:1850px){.ap-grid{grid-template-columns:100px 128px 128px 86px 80px minmax(150px,1.4fr) 120px minmax(170px,1.4fr) 112px 120px minmax(100px,1fr) minmax(100px,1fr) 90px}}
+@media(min-width:1500px){.ap-grid{grid-template-columns:100px 128px 128px minmax(150px,1.4fr) 120px minmax(170px,1.4fr) 112px 120px minmax(100px,1fr)}}
+/* V49: buscas principais (Nº OP, Código, Lote) */
+.ap-principais{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;background:var(--verde3);border:1px solid #cfe3d3;border-radius:12px;padding:8px 10px}
+.ap-principais .filter-field label{font-size:11px;color:var(--verde)}
+.ap-principais .filter-input{font-size:17px;font-weight:900;padding:8px 11px;border:2px solid var(--verde2);border-radius:10px;color:#13261b}
+.ap-principais #apOp{width:150px}
+.ap-principais #apCod{width:230px}
+.ap-principais #apLote{width:170px}
+.ap-principais-tit{font-size:10px;font-weight:950;text-transform:uppercase;color:var(--verde);letter-spacing:.3px;align-self:center;margin-right:2px}
+.ap-voltar{background:var(--verde);color:#fff;border-color:var(--verde)}
+.ap-voltar[hidden]{display:none}
+body.smartphone .ap-principais .filter-field{flex:1 1 140px}
+body.smartphone .ap-principais .filter-input{width:100% !important}
 .ap-grid .filter-input{width:100%;min-width:0}
 .ap-grid select.filter-input{padding:5px 6px}
 .ap-btns{display:flex;gap:6px;flex-wrap:wrap}
@@ -175,7 +189,7 @@ body.smartphone #apTable tr.ap-total{position:static}
 @media print{
   @page{size:A4 landscape;margin:7mm}
   html,body{height:auto;overflow:visible;background:#fff}
-  body.view-apont .side-menu,body.view-apont .topbar,body.view-apont .ap-filtros,body.view-apont .ap-kpis,body.view-apont .footer,#loginPainel{display:none !important}
+  body.view-apont .side-menu,body.view-apont .topbar,body.view-apont .ap-filtros,body.view-apont .ap-voltar,body.view-apont .ap-kpis,body.view-apont .footer,#loginPainel{display:none !important}
   body.view-apont.has-menu .app{margin:0;padding:0;height:auto;overflow:visible;max-width:none}
   body.view-apont .apont-view{display:block;padding:0}
   body.view-apont .ap-tabela{border:0;box-shadow:none;padding:0}
@@ -430,7 +444,6 @@ body.smartphone.has-menu .app{margin-left:0}
         <div class="filters">
           <div class="filter-field"><label for="fDtInicio">Dt Início a partir de</label><input class="filter-input" type="date" id="fDtInicio"></div>
           <div class="filter-field"><label for="fDtFim">Dt Fim até</label><input class="filter-input" type="date" id="fDtFim"></div>
-          <div class="filter-field"><label for="fLote">Lote</label><input class="filter-input lote" id="fLote" placeholder="Nº do lote"></div>
           <button class="mini-btn" onclick="clearPeriodo()">Limpar</button>
           <input class="search" id="search" placeholder="Buscar OP, código, lote, descrição ou observação...">
         </div>
@@ -448,7 +461,7 @@ body.smartphone.has-menu .app{margin-left:0}
       </div>
       <div class="footer">
         <span id="recordInfo"></span>
-        <span>V48 • Apontamentos • Senha • Controle Cereja • Exportar Excel • Filtro por período e lote • Atualização automática 5 min</span>
+        <span>V49 • Qtd Final abre os apontamentos da OP • Apontamentos • Senha • Controle Cereja • Exportar Excel • Filtro por período • Atualização automática 5 min</span>
       </div>
     </main>
   </div>
@@ -474,35 +487,38 @@ body.smartphone.has-menu .app{margin-left:0}
           <div class="gt-legend"><span><i style="background:#e07b00"></i>Preparo (início → pronto p/ envase)</span><span><i style="background:#17a259"></i>Envase (lead time da embalagem)</span><span><i style="background:#c00000"></i>Atraso no envase (nº = dia de atraso)</span><span><i style="background:var(--vermelho)"></i>Hoje</span></div></div>
         <div class="gt-scroll" id="cjGantt"></div>
       </div>
-      <div class="footer"><span>Preparo: Fatiada 7 dias, demais 15 dias • Envase: lead time por embalagem • Nível do tanque = saldo (kg útil − kg envasado)</span><span>V48 • Controle Cereja • Atualização automática 5 min</span></div>
+      <div class="footer"><span>Preparo: Fatiada 7 dias, demais 15 dias • Envase: lead time por embalagem • Nível do tanque = saldo (kg útil − kg envasado)</span><span>V49 • Controle Cereja • Atualização automática 5 min</span></div>
     </section>
     <section class="apont-view" id="apontView">
       <div class="ap-filtros">
         <div class="ap-filtros-top">
           <div>
             <div class="panel-title">Consulta de Apontamentos</div>
-            <div class="ap-hint">Busque por Nº, período, OP, código, descrição, setor, parada, supervisor, operador, equipe ou lote · em branco = todos · pesquisa ao digitar · Nº: 15 ou 10-20 · DETALHADO = 1 linha por parada</div>
+            <div class="ap-hint">Busque por Nº, período, OP, código, lote, descrição, setor, parada, supervisor ou operador · em branco = todos · pesquisa ao digitar · Nº: 15 ou 10-20 · DETALHADO = 1 linha por parada</div>
           </div>
           <div class="ap-btns">
+            <button class="btn ap-voltar" id="apVoltarBtn" onclick="voltarApont()" title="Voltar para a tela anterior" hidden>← Voltar</button>
             <button class="mini-btn" onclick="limparFiltrosApont()">Limpar filtros</button>
             <button class="btn" id="apExportBtn" onclick="exportarApontExcel()" title="Gera o Excel com os apontamentos filtrados">⤓ Exportar Excel</button>
             <button class="btn" onclick="imprimirApont()" title="Imprime os apontamentos filtrados">🖨 Imprimir</button>
           </div>
         </div>
+        <div class="ap-principais">
+          <span class="ap-principais-tit">Buscas principais</span>
+          <div class="filter-field"><label for="apOp">Nº OP</label><input class="filter-input" id="apOp" inputmode="numeric" placeholder="Nº da OP"></div>
+          <div class="filter-field"><label for="apCod">Código</label><input class="filter-input" id="apCod" inputmode="numeric" placeholder="Código do produto"></div>
+          <div class="filter-field"><label for="apLote">Lote</label><input class="filter-input" id="apLote" placeholder="Nº do lote"></div>
+        </div>
         <div class="ap-grid">
           <div class="filter-field"><label for="apId">Nº Apont.</label><input class="filter-input" id="apId" placeholder="15 ou 10-20"></div>
           <div class="filter-field"><label for="apDe">Data de</label><input class="filter-input" type="date" id="apDe"></div>
           <div class="filter-field"><label for="apAte">Data até</label><input class="filter-input" type="date" id="apAte"></div>
-          <div class="filter-field"><label for="apOp">NR OP</label><input class="filter-input" id="apOp" inputmode="numeric"></div>
-          <div class="filter-field"><label for="apCod">Cod</label><input class="filter-input" id="apCod" inputmode="numeric"></div>
           <div class="filter-field"><label for="apDesc">Descrição contém</label><input class="filter-input" id="apDesc"></div>
           <div class="filter-field"><label for="apSetor">Setor</label><select class="filter-input" id="apSetor"><option value="">Todos</option></select></div>
           <div class="filter-field"><label for="apCodP">Cód Parada</label><select class="filter-input" id="apCodP"><option value="">Todas</option></select></div>
           <div class="filter-field"><label for="apModo">Mostrar</label><select class="filter-input" id="apModo"><option>RESUMO</option><option>DETALHADO</option></select></div>
           <div class="filter-field"><label for="apSup">Supervisor</label><select class="filter-input" id="apSup"><option value="">Todos</option></select></div>
           <div class="filter-field"><label for="apOper">Operador</label><input class="filter-input" id="apOper"></div>
-          <div class="filter-field"><label for="apEq">Equipe</label><input class="filter-input" id="apEq"></div>
-          <div class="filter-field"><label for="apLote">Lote</label><input class="filter-input" id="apLote"></div>
         </div>
       </div>
       <div class="ap-kpis" id="apKpis"></div>
@@ -521,7 +537,7 @@ body.smartphone.has-menu .app{margin-left:0}
           <div class="empty" id="apEmpty" style="display:none">Nenhum apontamento encontrado com esses filtros.</div>
         </div>
       </div>
-      <div class="footer"><span>Fonte: BASE APONTAMENTO PCP (aba APONTAMENTOS, enviada ao salvar) • clique num apontamento para ver tudo dele (produção + paradas)</span><span>V48 • Apontamentos • Atualização automática 5 min</span></div>
+      <div class="footer"><span>Fonte: BASE APONTAMENTO PCP (aba APONTAMENTOS, enviada ao salvar) • clique num apontamento para ver tudo dele (produção + paradas)</span><span>V49 • Apontamentos • Atualização automática 5 min</span></div>
     </section>
 </div>
 <div id="loginPainel" role="dialog" aria-modal="true" aria-labelledby="loginTitulo">
@@ -704,14 +720,10 @@ function periodoMatches(r){
   }
   return true;
 }
-function loteMatches(r){
-  const q=clean(document.getElementById("fLote").value).toUpperCase();
-  return !q||clean(r.lote).toUpperCase().includes(q);
-}
+
 function clearPeriodo(){
   document.getElementById("fDtInicio").value="";
   document.getElementById("fDtFim").value="";
-  document.getElementById("fLote").value="";
   renderAll();
 }
 
@@ -720,7 +732,7 @@ function filterContext({ignoreStatus=false,ignoreSector=false,ignoreSupervisor=f
     const statusOk=ignoreStatus||!selectedStatuses.size||selectedStatuses.has(r.status);
     const sectorOk=ignoreSector||!selectedSectors.size||selectedSectors.has(r.setor);
     const supervisorOk=ignoreSupervisor||!selectedSupervisors.size||selectedSupervisors.has(r.supervisor);
-    return statusOk&&sectorOk&&supervisorOk&&periodoMatches(r)&&loteMatches(r)&&searchMatches(r);
+    return statusOk&&sectorOk&&supervisorOk&&periodoMatches(r)&&searchMatches(r);
   });
 }
 
@@ -980,6 +992,13 @@ function toggleMultiSector(){
 }
 
 function tagClass(s){return "tag-"+statusKey(s);}
+// V49: Qtd Final vira link para os apontamentos da OP
+function qtdFinalLink(r){
+  const q=clean(r.qtdFinal), op=clean(r.op);
+  if(!q||!op) return q;
+  const opA=apEsc(op).replace(/'/g,"&#39;");
+  return `<button type="button" class="qtd-link" onclick="abrirApontOP('${opA.replace(/\\/g,"")}')" title="Ver todos os apontamentos da OP ${opA}">${q}</button>`;
+}
 function renderTable(){
   const rows=tableFiltered(), tbody=document.getElementById("tbody"), empty=document.getElementById("empty");
   empty.style.display=rows.length?"none":"block";
@@ -993,7 +1012,7 @@ function renderTable(){
     <td data-label="Dt Início">${r.dataInicio}</td>
     <td data-label="Dt Fim">${r.dataFim}</td>
     <td class="dias-aberto" data-label="Dias em Aberto">${diasEmAberto(r)}</td>
-    <td class="qtd-final" data-label="Qtd Final">${r.qtdFinal}</td>
+    <td class="qtd-final" data-label="Qtd Final">${qtdFinalLink(r)}</td>
     <td data-label="Lote">${r.lote}</td>
     <td data-label="Setor">${r.setor}</td>
     <td data-label="Status"><span class="tag ${tagClass(r.status)}">${r.status}</span></td>
@@ -1630,7 +1649,8 @@ function fecharTanque(){
   document.querySelectorAll(".tank.sel").forEach(el=>el.classList.remove("sel"));
 }
 
-function mudarVisao(v){
+function mudarVisao(v, manterPilha){
+  if(!manterPilha && typeof apPilha!=="undefined"){ apPilha=[]; apAtualizarVoltar(); }
   visaoAtual=(v==="cereja"||v==="apont")?v:"ordens";
   document.body.classList.toggle("view-cereja",visaoAtual==="cereja");
   document.body.classList.toggle("view-apont",visaoAtual==="apont");
@@ -1696,7 +1716,6 @@ function toggleSmartphone(){
   document.getElementById("phoneBtn").textContent=active?"▣ Sair do Smartphone":"▣ Modo Smartphone";
 }
 document.getElementById("search").addEventListener("input",renderAll);
-document.getElementById("fLote").addEventListener("input",renderAll);
 ["fDtInicio","fDtFim"].forEach(id=>document.getElementById(id).addEventListener("change",renderAll));
 
 // ===== V48: senha do painel (validada no Apps Script; a senha não fica no GitHub) =====
@@ -1827,7 +1846,7 @@ function apFiltros(){
     desc: apSemAcento(g("apDesc")), setor: apSemAcento(g("apSetor")),
     codp: apCodP(g("apCodP").split(" ")[0]),
     detalhado: g("apModo")==="DETALHADO",
-    sup: apSemAcento(g("apSup")), oper: apSemAcento(g("apOper")), eq: apSemAcento(g("apEq")), lote: apSemAcento(g("apLote"))
+    sup: apSemAcento(g("apSup")), oper: apSemAcento(g("apOper")), lote: apSemAcento(g("apLote"))
   };
 }
 const apContem=(t,p)=>!p || apSemAcento(t).includes(p);
@@ -1855,7 +1874,6 @@ function apPesquisar(){
     if(p && f.codp) p = comParada.has(r.idN);
     if(p) p = apContem(r.encar,f.sup);
     if(p) p = apContem(r.oper,f.oper);
-    if(p) p = apContem(r.equipe,f.eq);
     if(p) p = apContem(r.lote,f.lote);
     ok.set(r.idN,p);
   });
@@ -1944,14 +1962,14 @@ function apDescFiltros(){
   const fd=v=>v?v.split("-").reverse().join("/"):"";
   if(g("apId")) p.push("Nº "+g("apId"));
   if(g("apDe")||g("apAte")) p.push("Período "+(fd(g("apDe"))||"…")+" a "+(fd(g("apAte"))||"…"));
-  [["apOp","OP"],["apCod","Cod"],["apDesc","Descrição"],["apSetor","Setor"],["apCodP","Parada"],["apSup","Supervisor"],["apOper","Operador"],["apEq","Equipe"],["apLote","Lote"]]
+  [["apOp","OP"],["apCod","Cod"],["apDesc","Descrição"],["apSetor","Setor"],["apCodP","Parada"],["apSup","Supervisor"],["apOper","Operador"],["apLote","Lote"]]
     .forEach(([id,n])=>{ if(g(id)) p.push(n+": "+g(id)); });
   p.push("Modo "+g("apModo"));
   return "Filtros: "+(p.length>1?p.join(" · "):"todos · "+p[0]);
 }
 
 function limparFiltrosApont(){
-  ["apId","apDe","apAte","apOp","apCod","apDesc","apSetor","apCodP","apSup","apOper","apEq","apLote"].forEach(id=>document.getElementById(id).value="");
+  ["apId","apDe","apAte","apOp","apCod","apDesc","apSetor","apCodP","apSup","apOper","apLote"].forEach(id=>document.getElementById(id).value="");
   document.getElementById("apModo").value="RESUMO";
   renderApont();
 }
@@ -1960,15 +1978,65 @@ document.getElementById("apBody").addEventListener("click",e=>{
   const tr=e.target.closest("tr[data-id]"); if(!tr) return;
   const id=tr.dataset.id;
   if(document.getElementById("apId").value===id && document.getElementById("apModo").value==="DETALHADO") return;
+  apEmpilhar({tipo:"apont"});
   limparFiltrosApontSemRender();
   document.getElementById("apId").value=id;
   document.getElementById("apModo").value="DETALHADO";
   renderApont();
 });
-function limparFiltrosApontSemRender(){
-  ["apId","apDe","apAte","apOp","apCod","apDesc","apSetor","apCodP","apSup","apOper","apEq","apLote"].forEach(id=>document.getElementById(id).value="");
+// ===== V49: botão Voltar (volta a lista anterior ou ao painel de OP) =====
+const AP_CAMPOS = ["apId","apDe","apAte","apOp","apCod","apDesc","apSetor","apCodP","apSup","apOper","apLote","apModo"];
+var apPilha = [];
+function apEstado(){
+  const v={}; AP_CAMPOS.forEach(id=>v[id]=document.getElementById(id).value);
+  const w=document.querySelector("#apontView .table-wrap");
+  return {valores:v, scroll: w ? w.scrollTop : 0};
 }
-["apId","apOp","apCod","apDesc","apOper","apEq","apLote"].forEach(id=>document.getElementById(id).addEventListener("input",renderApont));
+function apEmpilhar(item){
+  if(item.tipo==="apont") Object.assign(item, apEstado());
+  apPilha.push(item); if(apPilha.length>30) apPilha.shift();
+  apAtualizarVoltar();
+}
+function apAtualizarVoltar(){
+  const b=document.getElementById("apVoltarBtn"); if(!b) return;
+  b.hidden = !apPilha.length;
+  const topo=apPilha[apPilha.length-1];
+  b.textContent = topo && topo.tipo==="ordens" ? "← Voltar ao painel de OP" : "← Voltar";
+}
+function voltarApont(){
+  const it=apPilha.pop(); apAtualizarVoltar();
+  if(!it) return;
+  if(it.tipo==="ordens"){
+    apPilha=[]; apAtualizarVoltar();
+    if(it.filtrosAntes) AP_CAMPOS.forEach(id=>{ if(id in it.filtrosAntes) document.getElementById(id).value=it.filtrosAntes[id]; });
+    mudarVisao("ordens");
+    const w=document.querySelector(".main-panel .table-wrap");
+    if(w) requestAnimationFrame(()=>{ w.scrollTop=it.scroll||0; });
+    return;
+  }
+  AP_CAMPOS.forEach(id=>{ const el=document.getElementById(id); if(it.valores && id in it.valores) el.value=it.valores[id]; });
+  renderApont();
+  const w=document.querySelector("#apontView .table-wrap");
+  if(w) requestAnimationFrame(()=>{ w.scrollTop=it.scroll||0; });
+}
+// clique na Qtd Final do painel de OP: abre todos os apontamentos daquela OP
+function abrirApontOP(op){
+  const w=document.querySelector(".main-panel .table-wrap");
+  apPilha=[{tipo:"ordens", scroll: w ? w.scrollTop : 0, filtrosAntes: apEstado().valores}];
+  limparFiltrosApontSemRender();
+  document.getElementById("apOp").value=String(op);
+  document.getElementById("apModo").value="RESUMO";
+  mudarVisao("apont", true);
+  apAtualizarVoltar();
+  const t=document.querySelector("#apontView .table-wrap"); if(t) t.scrollTop=0;
+}
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape" && visaoAtual==="apont" && apPilha.length && !document.body.classList.contains("bloqueado")) voltarApont();
+});
+function limparFiltrosApontSemRender(){
+  ["apId","apDe","apAte","apOp","apCod","apDesc","apSetor","apCodP","apSup","apOper","apLote"].forEach(id=>document.getElementById(id).value="");
+}
+["apId","apOp","apCod","apDesc","apOper","apLote"].forEach(id=>document.getElementById(id).addEventListener("input",renderApont));
 ["apDe","apAte","apSetor","apCodP","apModo","apSup"].forEach(id=>document.getElementById(id).addEventListener("change",renderApont));
 
 function setApont(matriz,fonte){
