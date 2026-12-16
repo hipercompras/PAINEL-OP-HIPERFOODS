@@ -430,6 +430,19 @@ body.view-novo .kpi-controls,body.view-novo .supervisors,body.view-novo .workspa
 .nv-aba.on{background:linear-gradient(135deg,var(--verde),var(--verde2));color:#fff;border-color:transparent}
 .nv-cont{background:#ffb617;color:#3d2a00;border-radius:9px;font-size:10.5px;padding:1px 7px;margin-left:4px}
 
+/* tabelas que cabem na tela sem rolagem lateral */
+.nv-t{min-width:0!important}
+.nv-t.nv-fit{font-size:11.5px}
+.nv-t.nv-fit td.dsc,.nv-t td.dsc{white-space:normal}
+.nv-t.nv-fit th{white-space:normal;line-height:1.15;padding:6px 4px;vertical-align:bottom}
+.nv-t.nv-fit td{padding:5px 4px;max-width:none}
+.nv-t.nv-fit th.w{width:1%}
+.nv-t.nv-fit td.rq{max-width:110px;word-break:break-word;font-size:11px}
+.nv-t.nv-fit th.desc{min-width:220px}
+.nv-t.nv-fit input.nv-in{width:58px}
+.nv-t.nv-fit .nv-pl{white-space:nowrap;font-size:10px}
+.nv-acoes{margin:10px 0;padding:8px 10px;background:#f6faf5;border:1px solid var(--linha);border-radius:10px}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
@@ -2250,7 +2263,7 @@ const NOVO_API = "https://script.google.com/macros/s/AKfycbz8UGQ4MNjM1rk4-y6kikL
 const SESSAO_STORAGE = "painelSessaoV51";
 const NV_VIEWS = {pa:"Controle Entradas PA"};
 const NV_ABAS = [["rqe","Controle RQE"],["exp","Controle Expedição"],["div","Divergências"],["usr","Usuários"]];
-const NV_MENU_NOMES = {ordens:"Ordens de Produção", cereja:"Controle Cereja", apont:"Apontamentos", rqe:"Entradas PA: RQE", exp:"Entradas PA: Expedição", div:"Entradas PA: Divergências", usr:"Entradas PA: Usuários (admin)"};
+const NV_MENU_NOMES = {ordens:"Ordens de Produção", cereja:"Controle Cereja", apont:"Apontamentos", rqe:"Entradas PA: RQE", exp:"Entradas PA: Expedição", expv:"Entradas PA: Expedição (só leitura)", div:"Entradas PA: Divergências", usr:"Entradas PA: Usuários (admin)"};
 let sessao = null;
 try { sessao = JSON.parse(localStorage.getItem(SESSAO_STORAGE) || "null"); } catch(e) {}
 chavePainel = sessao ? (sessao.chaveLeitura || "") : "";
@@ -2278,13 +2291,14 @@ function nvSessaoExpirada(){
   pedirSenha("Sua sessão expirou. Entre de novo.");
 }
 const podeFn = m => !!(sessao && sessao.menus && sessao.menus.indexOf(m) >= 0);
-const podeMenu = m => m==="pa" ? ["rqe","exp","div","usr"].some(podeFn) : podeFn(m);
+const veAba = a => a==="exp" ? (podeFn("exp")||podeFn("expv")) : podeFn(a);   // expv = Expedição só leitura
+const podeMenu = m => m==="pa" ? ["rqe","exp","expv","div","usr"].some(podeFn) : podeFn(m);
 const temNovo = () => podeMenu("pa");
 function primeiroMenu(){ return ["ordens","pa","cereja","apont"].find(podeMenu) || "ordens"; }
-const NV_ABA_PADRAO = {VANESSA:"rqe", IGOR:"exp", SANDRO:"exp"};   // cada usuário abre na sua aba
+const NV_ABA_PADRAO = {VANESSA:"rqe", IGOR:"exp", SANDRO:"exp", ANDRESSA:"div", REINALDO:"div", ELLEN:"div"};   // cada usuário abre na sua aba
 function nvAbaValida(){
   if(!NV.aba && sessao){ try{ NV.aba = localStorage.getItem("painelAbaPA_"+sessao.usuario) || NV_ABA_PADRAO[sessao.usuario] || ""; }catch(e){} }
-  if(!NV.aba || !podeFn(NV.aba)) NV.aba = (NV_ABAS.find(a=>a[0]!=="usr" && podeFn(a[0]))||NV_ABAS.find(a=>podeFn(a[0]))||["rqe"])[0];
+  if(!NV.aba || !veAba(NV.aba)) NV.aba = (NV_ABAS.find(a=>a[0]!=="usr" && veAba(a[0]))||NV_ABAS.find(a=>veAba(a[0]))||["rqe"])[0];
 }
 function nvIrAba(a){ NV.aba=a; nvAbaValida(); try{ if(sessao && a!=="usr") localStorage.setItem("painelAbaPA_"+sessao.usuario, a); }catch(e){} if(NV.aba==="usr" && !NV.usuarios) nvCarregarUsuarios(); nvRender(); }
 
@@ -2386,7 +2400,7 @@ async function nvCarregarUsuarios(){
 function nvBadges(){
   const put=(v,n)=>{ const b=document.querySelector('.side-item[data-view="'+v+'"] .nv-badge'); if(b) b.textContent = n ? String(n) : ""; };
   if(!NV.dados) return;
-  NV.cont = {rqe: podeFn("rqe") ? nvPendentesRqe().filter(x=>!x.inter).length : 0, exp: podeFn("exp") ? nvItens170().filter(x=>x.pend).length : 0,
+  NV.cont = {rqe: podeFn("rqe") ? nvPendentesRqe().filter(x=>!x.inter).length : 0, exp: veAba("exp") ? nvItens170().filter(x=>x.pend).length : 0,
              div: podeFn("div") ? (NV.dados.divergencias||[]).filter(d=>d.status==="ABERTA").length : 0};
   put("pa", NV.cont.rqe + NV.cont.exp);
 }
@@ -2456,7 +2470,7 @@ function nvRender(){
   if(!NV.dados && NV.aba!=="usr"){ el.innerHTML = h + nvM(NV.carregando||!NV.erro ? "Carregando o banco..." : "Sem dados.","ac"); return; }
   nvAbaValida();
   const ct = NV.cont || {};
-  let abas = '<div class="nv-abas">' + NV_ABAS.filter(a=>a[0]!=='usr' && podeFn(a[0])).map(a=>'<button class="nv-aba'+(NV.aba===a[0]?' on':'')+'" onclick="nvIrAba(\''+a[0]+'\')">'+a[1]+(ct[a[0]]?' <span class="nv-cont">'+ct[a[0]]+'</span>':'')+'</button>').join("") + '</div>';
+  let abas = '<div class="nv-abas">' + NV_ABAS.filter(a=>a[0]!=='usr' && veAba(a[0])).map(a=>'<button class="nv-aba'+(NV.aba===a[0]?' on':'')+'" onclick="nvIrAba(\''+a[0]+'\')">'+a[1]+(ct[a[0]]?' <span class="nv-cont">'+ct[a[0]]+'</span>':'')+'</button>').join("") + '</div>';
   h = abas + h;
   if(NV.aba==="rqe") h += nvTelaRqe();
   else if(NV.aba==="exp") h += nvTelaExp();
@@ -2486,20 +2500,20 @@ function nvTelaRqe(){
     '<label>Setor<select class="nv-in" id="nvFSetor" onchange="NV.fRqe.setor=this.value;nvRender()">'+nvOpt(setores,f.setor,"Todos")+'</select></label>'+
     '<label>Buscar (apont., OP, código, descrição, lote)<input class="nv-in" id="nvBuscaRqe" style="width:260px" value="'+nvE(f.busca)+'" oninput="NV.fRqe.busca=this.value;nvRender()"></label>'+
     '<label style="flex-direction:row;align-items:center;gap:5px;margin-top:14px"><input type="checkbox" '+(f.inter?"checked":"")+' onchange="NV.fRqe.inter=this.checked;nvRender()"> mostrar os que aguardam rotulagem/empacotado</label></div>';
-  h += '<div class="nv-tw"><table class="nv-t"><thead><tr><th><input type="checkbox" title="Marcar todos da lista" onchange="nvMarcarTodosRqe(this.checked)"></th>'+
-    '<th>Nº APONT.</th><th>Lançado</th><th>Setor</th><th>OP</th><th>Fase OP</th><th>Cód</th><th>Descrição</th><th>UN</th><th class="n">Qtd</th><th>Lote</th></tr></thead><tbody>';
-  h += lista.map(x=>'<tr class="'+(x.inter?"inter":"")+'"><td>'+(x.inter?'':'<input type="checkbox" '+(NV.sel.has(x.apont)?"checked":"")+' onchange="nvMarcarRqe(\''+x.apont+'\',this.checked)">')+'</td>'+
-    '<td>'+x.apont+'</td><td>'+nvE(x.data)+'</td><td>'+nvE(x.setor)+'</td><td>'+nvE(x.op)+'</td><td>'+nvE(x.fase)+(x.inter?' <span class="nv-pl wa">AGUARDA '+nvE(String(x.fase).toUpperCase())+'</span>':'')+(x.semOp?' <span class="nv-pl ne" title="OP não encontrada no painel">sem OP</span>':'')+'</td>'+
-    '<td>'+nvE(x.cod)+'</td><td>'+nvE(x.desc)+'</td><td>'+nvE(x.un)+'</td><td class="n"><b>'+nvN(x.qtd)+'</b></td><td>'+nvE(x.lote)+'</td></tr>').join("") ||
-    '<tr><td colspan="11" class="nv-sub" style="padding:16px">Nenhum apontamento pendente de RQE.</td></tr>';
-  h += '</tbody></table></div>';
   const pode = podeFn("rqe");
-  h += '<div class="nv-bar" style="margin-top:10px"><button class="nv-btn" onclick="nvRelatorioRqe()">🖨 GERAR RELATÓRIO RQE</button>'+
+  h += '<div class="nv-bar nv-acoes"><button class="nv-btn" style="margin-top:14px" onclick="nvRelatorioRqe()">🖨 GERAR RELATÓRIO RQE</button>'+
     '<label>Nº RQE (M8)<input class="nv-in" id="nvFNrRqe" style="width:130px" value="'+nvV("nvFNrRqe","")+'"'+NV_IN+'></label>'+
     '<label>Data RQE<input class="nv-in" type="date" id="nvFDataRqe" value="'+nvV("nvFDataRqe",nvHoje())+'"'+NV_IN+'></label>'+
     '<label>Observação<input class="nv-in" id="nvFObsRqe" style="width:200px" value="'+nvV("nvFObsRqe","")+'"'+NV_IN+'></label>'+
     '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvRegistrarRqe()">REGISTRAR RQE</button>'+
-    '<span class="nv-sub" style="margin-top:14px">Relatório e registro usam os marcados (ou toda a lista, se nada marcado).</span></div></div>';
+    '<span class="nv-sub" style="margin-top:14px">Relatório e registro usam os marcados (ou toda a lista, se nada marcado).</span></div>';
+  h += '<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" title="Marcar todos da lista" onchange="nvMarcarTodosRqe(this.checked)"></th>'+
+    '<th class="w">Nº<br>apont.</th><th>Lançado</th><th>Setor</th><th>OP</th><th>Fase OP</th><th>Cód</th><th class="desc">Descrição</th><th>UN</th><th class="n">Qtd</th><th>Lote</th></tr></thead><tbody>';
+  h += lista.map(x=>'<tr class="'+(x.inter?"inter":"")+'"><td>'+(x.inter?'':'<input type="checkbox" '+(NV.sel.has(x.apont)?"checked":"")+' onchange="nvMarcarRqe(\''+x.apont+'\',this.checked)">')+'</td>'+
+    '<td>'+x.apont+'</td><td>'+nvE(x.data)+'</td><td>'+nvE(x.setor)+'</td><td>'+nvE(x.op)+'</td><td>'+nvE(x.fase)+(x.inter?' <span class="nv-pl wa">AGUARDA '+nvE(String(x.fase).toUpperCase())+'</span>':'')+(x.semOp?' <span class="nv-pl ne" title="OP não encontrada no painel">sem OP</span>':'')+'</td>'+
+    '<td>'+nvE(x.cod)+'</td><td class="dsc">'+nvE(x.desc)+'</td><td>'+nvE(x.un)+'</td><td class="n"><b>'+nvN(x.qtd)+'</b></td><td>'+nvE(x.lote)+'</td></tr>').join("") ||
+    '<tr><td colspan="11" class="nv-sub" style="padding:16px">Nenhum apontamento pendente de RQE.</td></tr>';
+  h += '</tbody></table></div></div>';
   // RQEs registradas
   const bq = apSemAcento(NV.fBuscaRqe);
   const grupos = new Map();
@@ -2507,7 +2521,7 @@ function nvTelaRqe(){
   const gl = [...grupos.values()].filter(g=>!bq || apSemAcento(g.rqe+" "+g.itens.map(i=>i.apont+" "+i.cod+" "+i.desc).join(" ")).includes(bq)).sort((a,b)=>b.emN-a.emN).slice(0,80);
   h += '<div class="nv-card"><h3>RQEs registradas</h3><div class="nv-bar"><label>Buscar (nº RQE, nº apont., código)<input class="nv-in" id="nvBuscaHistRqe" style="width:260px" value="'+nvE(NV.fBuscaRqe)+'" oninput="NV.fBuscaRqe=this.value;nvRender()"></label></div>'+
     '<div class="nv-tw" style="max-height:40vh"><table class="nv-t"><thead><tr><th>Nº RQE</th><th>Data</th><th class="n">Apont.</th><th>Itens</th><th>Registrada</th><th>Por</th><th>Situação</th><th></th></tr></thead><tbody>'+
-    gl.map(g=>'<tr><td><b>'+nvE(g.rqe)+'</b></td><td>'+nvE(String(g.data).slice(0,10))+'</td><td class="n">'+g.itens.length+'</td><td style="max-width:420px">'+
+    gl.map(g=>'<tr><td><b>'+nvE(g.rqe)+'</b></td><td>'+nvE(String(g.data).slice(0,10))+'</td><td class="n">'+g.itens.length+'</td><td class="dsc">'+
       nvE(g.itens.slice(0,4).map(i=>i.cod+" "+i.desc.slice(0,28)+" ("+nvN(i.qtd)+")").join(" · "))+(g.itens.length>4?" ...":"")+'</td><td>'+nvE(nvDataCurta(g.em))+'</td><td>'+nvE(g.por)+'</td>'+
       '<td>'+(g.status==="ATIVA"?'<span class="nv-pl ok">ATIVA</span>':'<span class="nv-pl ne">DESFEITA</span>')+'</td>'+
       '<td>'+(g.status==="ATIVA"&&pode?'<button class="nv-btn perigo" onclick="nvDesfazerRqe(\''+nvE(g.rqe)+'\')">DESFAZER</button>':'')+'</td></tr>').join("")+
@@ -2571,7 +2585,7 @@ function nvTelaExp(){
   [...NV.selE].forEach(c=>{ if(!todos.find(x=>x.cod===c && x.pend)) NV.selE.delete(c); });
   const pend=todos.filter(x=>x.pend), div=todos.filter(x=>x.status==="DIVERGENTE").length;
   const pode=podeFn("exp");
-  let h='<div class="nv-card"><div class="nv-bar" style="margin:0 0 8px;justify-content:space-between"><div class="nv-kpis">'+
+  let h=(pode?'':nvM("Controle Expedição em modo leitura: seu usuário só consulta.","ac"))+'<div class="nv-card"><div class="nv-bar" style="margin:0 0 8px;justify-content:space-between"><div class="nv-kpis">'+
     '<div class="nv-kpi"><b>'+pend.length+'</b><span>pendentes de transferência</span></div>'+
     '<div class="nv-kpi"><b>'+pend.filter(x=>x.status==="NÃO CONFERIDO").length+'</b><span>pendentes não conferidos</span></div>'+
     '<div class="nv-kpi"><b>'+div+'</b><span>divergentes</span></div>'+
@@ -2580,21 +2594,21 @@ function nvTelaExp(){
     '<div class="nv-bar"><label>Buscar / bipar (código, descrição, EAN, DUN)<input class="nv-in" id="nvBuscaExp" style="width:280px" value="'+nvE(f.busca)+'" oninput="NV.fExp.busca=this.value;nvRender()"></label>'+
     '<label>Mostrar<select class="nv-in" id="nvFSit" onchange="NV.fExp.sit=this.value;nvRender()">'+
       [["PEND","Pendentes de transferência"],["NC","Pendentes não conferidos"],["DIV","Divergentes"],["TODOS","Todos com saldo no 170"]].map(o=>'<option value="'+o[0]+'"'+(f.sit===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></label></div>';
-  h+='<div class="nv-tw"><table class="nv-t"><thead><tr><th><input type="checkbox" title="Marcar pendentes da lista" onchange="nvMarcarTodosExp(this.checked)"></th><th>Cód</th><th>Descrição</th><th>UN</th>'+
-    '<th class="n">Qtd apontada</th><th>RQE(s)</th><th class="n">Estoque 170</th><th class="n">Qtd física</th><th class="n">Dif.</th><th>Obs</th><th>Conferência</th><th>Situação</th><th class="n">Qtd NF</th></tr></thead><tbody>';
+  h+='<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" title="Marcar pendentes da lista" onchange="nvMarcarTodosExp(this.checked)"></th><th>Cód</th><th class="desc">Descrição</th><th>UN</th>'+
+    '<th class="n w">Qtd<br>apontada</th><th class="w">RQE(s)</th><th class="n w">Estoque<br>170</th><th class="n w">Qtd<br>física</th><th class="n">Dif.</th><th>Obs</th><th>Conferência</th><th>Situação</th><th class="n w">Qtd<br>NF</th></tr></thead><tbody>';
   h+=lista.map(x=>{
     const dig = NV.fis[x.cod], val = dig!==undefined ? dig : (x.conf ? String(x.conf.fisico).replace(".",",") : "");
     const difV = dig!==undefined && dig!=="" ? apNum(dig)-x.est : x.dif;
     const dv = nvDivAberta(x.cod);
     const st = x.status==="OK"?'<span class="nv-pl ok">OK</span>':x.status==="DIVERGENTE"?'<span class="nv-pl er">DIVERGENTE</span>':'<span class="nv-pl ne">NÃO CONFERIDO</span>';
     return '<tr><td>'+(x.pend?'<input type="checkbox" '+(NV.selE.has(x.cod)?"checked":"")+' onchange="NV.selE['+"this.checked?'add':'delete'"+'](\''+x.cod+'\');nvRender()">':'')+'</td>'+
-      '<td>'+nvE(x.cod)+'</td><td>'+nvE(x.desc)+'<div class="nv-sub">'+nvE(x.ean)+(x.dun?' · '+nvE(x.dun):'')+'</div></td><td>'+nvE(x.un)+'</td>'+
-      '<td class="n">'+(x.apontada?nvN(x.apontada):"")+'</td><td>'+nvE(x.rqes)+'</td><td class="n"><b>'+nvN(x.est)+'</b></td>'+
+      '<td>'+nvE(x.cod)+'</td><td class="dsc">'+nvE(x.desc)+'<div class="nv-sub">'+nvE(x.ean)+(x.dun?' · '+nvE(x.dun):'')+'</div></td><td>'+nvE(x.un)+'</td>'+
+      '<td class="n">'+(x.apontada?nvN(x.apontada):"")+'</td><td class="rq">'+nvE(x.rqes)+'</td><td class="n"><b>'+nvN(x.est)+'</b></td>'+
       '<td class="n"><input class="nv-in" '+(pode?"":"disabled")+' value="'+nvE(val)+'" onchange="NV.fis[\''+x.cod+'\']=this.value.trim();nvRender()"></td>'+
       '<td class="n '+(difV?(difV<0?"nv-neg":"nv-pos"):"")+'">'+(difV===null||difV===undefined?"":(difV>0?"+":"")+nvN(difV))+'</td>'+
-      '<td><input class="nv-in" style="width:110px;text-align:left" '+(pode?"":"disabled")+' value="'+nvE(NV.obsC[x.cod]!==undefined?NV.obsC[x.cod]:(x.conf?x.conf.obs:""))+'" onchange="NV.obsC[\''+x.cod+'\']=this.value"></td>'+
+      '<td><input class="nv-in" style="width:90px;text-align:left" '+(pode?"":"disabled")+' value="'+nvE(NV.obsC[x.cod]!==undefined?NV.obsC[x.cod]:(x.conf?x.conf.obs:""))+'" onchange="NV.obsC[\''+x.cod+'\']=this.value"></td>'+
       '<td>'+st+(x.conf?'<div class="nv-sub">'+nvE(nvDataCurta(x.conf.em))+' '+nvE(x.conf.por)+'</div>':'')+(dv?'<div><span class="nv-pl er">'+nvE(dv.id)+'</span></div>':'')+'</td>'+
-      '<td>'+(x.pend?'<span class="nv-pl wa">PENDENTE TRANSFERÊNCIA</span>':'<span class="nv-pl ok">TRANSFERIDO</span>')+(x.ultNf?'<div class="nv-sub">última NF '+nvE(x.ultNf.nf)+' · saldo '+nvN(x.ultNf.saldo)+'</div>':'')+'</td>'+
+      '<td>'+(x.pend?'<span class="nv-pl wa">PENDENTE<br>TRANSF.</span>':'<span class="nv-pl ok">TRANSFERIDO</span>')+(x.ultNf?'<div class="nv-sub">última NF '+nvE(x.ultNf.nf)+' · saldo '+nvN(x.ultNf.saldo)+'</div>':'')+'</td>'+
       '<td class="n">'+(x.pend?'<input class="nv-in" '+(pode?"":"disabled")+' value="'+nvE(NV.qnf[x.cod]!==undefined?NV.qnf[x.cod]:String(x.est).replace(".",","))+'" onchange="NV.qnf[\''+x.cod+'\']=this.value.trim()">':'')+'</td></tr>';
   }).join("") || '<tr><td colspan="13" class="nv-sub" style="padding:16px">Nenhum item nesta seleção.</td></tr>';
   h+='</tbody></table></div>';
@@ -2613,7 +2627,7 @@ function nvTelaExp(){
   const gl=[...g.values()].filter(x=>!bq||apSemAcento(x.nf+" "+x.itens.map(i=>i.cod+" "+i.desc+" "+i.rqes).join(" ")).includes(bq)).sort((a,b)=>b.emN-a.emN).slice(0,60);
   h+='<div class="nv-card"><h3>Transferências registradas (NF)</h3><div class="nv-bar"><label>Buscar (NF, código, RQE)<input class="nv-in" id="nvBuscaNf" style="width:240px" value="'+nvE(NV.fBuscaNf)+'" oninput="NV.fBuscaNf=this.value;nvRender()"></label></div>'+
     '<div class="nv-tw" style="max-height:40vh"><table class="nv-t"><thead><tr><th>Nº NF</th><th>Data</th><th>Itens</th><th>Registrada</th><th>Por</th><th>Situação</th><th></th></tr></thead><tbody>'+
-    gl.map(x=>'<tr><td><b>'+nvE(x.nf)+'</b></td><td>'+nvE(String(x.data).slice(0,10))+'</td><td style="max-width:480px">'+nvE(x.itens.map(i=>i.cod+" ("+nvN(i.qtd)+" "+i.un+")").join(" · "))+'</td><td>'+nvE(nvDataCurta(x.em))+'</td><td>'+nvE(x.por)+'</td>'+
+    gl.map(x=>'<tr><td><b>'+nvE(x.nf)+'</b></td><td>'+nvE(String(x.data).slice(0,10))+'</td><td class="dsc">'+nvE(x.itens.map(i=>i.cod+" ("+nvN(i.qtd)+" "+i.un+")").join(" · "))+'</td><td>'+nvE(nvDataCurta(x.em))+'</td><td>'+nvE(x.por)+'</td>'+
       '<td>'+(x.status==="ATIVA"?'<span class="nv-pl ok">ATIVA</span>':'<span class="nv-pl ne">DESFEITA</span>')+'</td><td>'+(x.status==="ATIVA"&&pode?'<button class="nv-btn perigo" onclick="nvDesfazerNf(\''+nvE(x.nf)+'\')">DESFAZER</button>':'')+'</td></tr>').join("")+
     '</tbody></table></div></div>';
   return h;
@@ -2703,9 +2717,9 @@ function nvTelaDiv(){
     '<label>Situação<select class="nv-in" id="nvFStDiv" onchange="NV.fDiv.st=this.value;nvRender()">'+[["ABERTA","Abertas"],["ENCERRADA","Encerradas"],["","Todas"]].map(o=>'<option value="'+o[0]+'"'+(f.st===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></label>'+
     '<label>Buscar (Nº DIV, código, descrição, RQE, quem conferiu)<input class="nv-in" id="nvBuscaDiv" style="width:300px" value="'+nvE(f.busca)+'" oninput="NV.fDiv.busca=this.value;nvRender()"></label>'+
     '<button class="nv-btn" style="margin-top:14px" onclick="nvCopiarLista()">⧉ COPIAR ESPELHO P/ E-MAIL</button></div>'+
-    '<div class="nv-tw"><table class="nv-t"><thead><tr><th>Nº DIV</th><th>Data</th><th>Cód</th><th>Descrição</th><th>UN</th><th class="n">Qtd apontada</th><th class="n">Estoque 170</th><th class="n">Qtd física</th><th class="n">Diferença</th><th>RQE(s)</th><th>Conferido por</th><th>Situação</th><th></th></tr></thead><tbody>'+
-    lista.map(d=>'<tr><td><b>'+nvE(d.id)+'</b></td><td>'+nvE(nvDataCurta(d.data))+'</td><td>'+nvE(d.cod)+'</td><td>'+nvE(d.desc)+(d.obs?'<div class="nv-sub">'+nvE(d.obs)+'</div>':'')+'</td><td>'+nvE(d.un)+'</td>'+
-      '<td class="n">'+nvN(d.apontada)+'</td><td class="n">'+nvN(d.est)+'</td><td class="n">'+nvN(d.fisico)+'</td><td class="n '+(d.dif<0?"nv-neg":"nv-pos")+'">'+(d.dif>0?"+":"")+nvN(d.dif)+'</td><td>'+nvE(d.rqes)+'</td><td>'+nvE(d.por)+'</td>'+
+    '<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th>Nº DIV</th><th>Data</th><th>Cód</th><th class="desc">Descrição</th><th>UN</th><th class="n w">Qtd<br>apontada</th><th class="n w">Estoque<br>170</th><th class="n w">Qtd<br>física</th><th class="n w">Dife-<br>rença</th><th class="w">RQE(s)</th><th class="w">Conferido<br>por</th><th>Situação</th><th></th></tr></thead><tbody>'+
+    lista.map(d=>'<tr><td><b>'+nvE(d.id)+'</b></td><td>'+nvE(nvDataCurta(d.data))+'</td><td>'+nvE(d.cod)+'</td><td class="dsc">'+nvE(d.desc)+(d.obs?'<div class="nv-sub">'+nvE(d.obs)+'</div>':'')+'</td><td>'+nvE(d.un)+'</td>'+
+      '<td class="n">'+nvN(d.apontada)+'</td><td class="n">'+nvN(d.est)+'</td><td class="n">'+nvN(d.fisico)+'</td><td class="n '+(d.dif<0?"nv-neg":"nv-pos")+'">'+(d.dif>0?"+":"")+nvN(d.dif)+'</td><td class="rq">'+nvE(d.rqes)+'</td><td>'+nvE(d.por)+'</td>'+
       '<td>'+(d.status==="ABERTA"?'<span class="nv-pl er">ABERTA</span>':'<span class="nv-pl ok">ENCERRADA</span><div class="nv-sub">'+nvE(d.tratativa)+' · '+nvE(d.encPor)+' '+nvE(nvDataCurta(d.encEm))+'</div>')+'</td>'+
       '<td>'+(d.status==="ABERTA"&&pode?'<button class="nv-btn" onclick="nvEncerrarDiv(\''+nvE(d.id)+'\')">ENCERRAR</button>':'')+'</td></tr>').join("")+
     (lista.length?'':'<tr><td colspan="13" class="nv-sub" style="padding:16px">Nenhuma divergência nesta seleção.</td></tr>')+'</tbody></table></div></div>';
@@ -2727,7 +2741,7 @@ async function nvEncerrarDiv(id){
 
 function nvTelaUsr(){
   if(!NV.usuarios) return nvM("Carregando usuários...","ac");
-  const menus=["ordens","cereja","apont","rqe","exp","div","usr"];
+  const menus=["ordens","cereja","apont","rqe","exp","expv","div","usr"];
   const e=NV.editUsr;
   let h='<div class="nv-grid2"><div class="nv-card"><h3>Usuários</h3><div class="nv-tw"><table class="nv-t"><thead><tr><th>Usuário</th><th>Nome</th><th>Acessos</th><th>Situação</th><th></th></tr></thead><tbody>'+
     NV.usuarios.map(u=>'<tr><td><b>'+nvE(u.usuario)+'</b>'+(u.admin?' <span class="nv-pl ac">ADMIN</span>':'')+'</td><td>'+nvE(u.nome)+'</td><td>'+nvE(u.menus.map(m=>NV_MENU_NOMES[m]||m).join(", "))+'</td>'+
