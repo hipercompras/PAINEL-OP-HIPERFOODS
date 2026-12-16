@@ -447,6 +447,7 @@ body.view-novo .kpi-controls,body.view-novo .supervisors,body.view-novo .workspa
 .nv-sub-abas button{border:1px solid var(--linha);background:#fff;color:var(--verde);font:inherit;font-size:12.5px;font-weight:800;padding:7px 14px;border-radius:999px;cursor:pointer}
 .nv-sub-abas button.on{background:var(--verde);color:#fff;border-color:var(--verde)}
 .nv-sub-abas button.on .nv-cont{background:#fff;color:var(--verde)}
+.nv-ant{font-size:10.5px;line-height:1.3;color:#5b6b60;margin-top:3px;white-space:nowrap}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -2299,6 +2300,7 @@ const podeFn = m => !!(sessao && sessao.menus && sessao.menus.indexOf(m) >= 0);
 const veAba = a => a==="exp" ? (podeFn("exp")||podeFn("expv")) : podeFn(a);   // expv = Expedição só leitura
 const podeMenu = m => m==="pa" ? ["rqe","exp","expv","div","usr"].some(podeFn) : podeFn(m);
 const temNovo = () => podeMenu("pa");
+const nvAdm = () => !!(sessao && sessao.admin);   // detalhes de funcionamento só para o administrador
 function primeiroMenu(){ return ["ordens","pa","cereja","apont"].find(podeMenu) || "ordens"; }
 const NV_ABA_PADRAO = {VANESSA:"rqe", IGOR:"exp", SANDRO:"exp", ANDRESSA:"div", REINALDO:"div", ELLEN:"div"};   // cada usuário abre na sua aba
 function nvAbaValida(){
@@ -2457,10 +2459,13 @@ function nvItens170(){
     const rs = rqe.filter(x=>x.cod===p.cod && x.emN>corte);
     const cs = conf.filter(c=>c.cod===p.cod && c.emN>corte && c.saldo===p.est).sort((a,b)=>b.emN-a.emN);
     const c = cs[0] || null;
+    // estoque mudou depois da última conferência: guarda a anterior p/ mostrar quanto entrou
+    const ant = c ? null : (conf.filter(x=>x.cod===p.cod && x.emN>corte).sort((a,b)=>b.emN-a.emN)[0] || null);
     const it = Object.assign({}, p, {
+      ant, entrou: ant ? p.est - ant.saldo : null, esperado: ant ? ant.fisico + (p.est - ant.saldo) : null,
       ultNf:u||null, apontada:rs.reduce((s,x)=>s+x.qtd,0), rqes:[...new Set(rs.map(x=>x.rqe))].join(", "),
       conf:c, pend: p.est>0 && (!u || u.saldo!==p.est) });
-    it.status = !c ? "NÃO CONFERIDO" : (c.fisico===p.est ? "OK" : "DIVERGENTE");
+    it.status = c ? (c.fisico===p.est ? "OK" : "DIVERGENTE") : (ant ? "RECONFERIR" : "NÃO CONFERIDO");
     it.dif = c ? c.fisico - p.est : null;
     return it;
   }).sort((a,b)=>(b.pend-a.pend) || (+a.cod||0)-(+b.cod||0));
@@ -2505,7 +2510,7 @@ function nvTelaRqe(){
     '<div class="nv-kpi"><b>'+finais.length+'</b><span>pendentes de RQE</span></div>'+
     '<div class="nv-kpi" title="Produzidos em OPs que ainda passam por rotulagem ou empacotado: entram no RQE só pelo apontamento da fase final"><b>'+inter+'</b><span>aguardando rotulagem/empacotado (não entram)</span></div>'+
     '<div class="nv-kpi"><b>'+NV.sel.size+'</b><span>marcados</span></div></div>';
-  if(semAp) h += '<div style="margin-top:8px">'+nvM("Os apontamentos ainda não carregaram (vêm da BASE APONTAMENTO pelo painel). "+(chavePainel?"Aguarde.":"Entre uma vez como HIPER para o servidor aprender a chave do painel."),"wa")+'</div>';
+  if(semAp) h += '<div style="margin-top:8px">'+nvM(nvAdm() ? "Os apontamentos ainda não carregaram (vêm da BASE APONTAMENTO pelo painel). "+(chavePainel?"Aguarde.":"Entre uma vez como HIPER para o servidor aprender a chave do painel.") : "Carregando os apontamentos, aguarde.","wa")+'</div>';
   h += '<div class="nv-bar" style="margin-top:10px">'+
     '<label>Setor<select class="nv-in" id="nvFSetor" onchange="NV.fRqe.setor=this.value;nvRender()">'+nvOpt(setores,f.setor,"Todos")+'</select></label>'+
     '<label>Buscar (apont., OP, código, descrição, lote)<input class="nv-in" id="nvBuscaRqe" style="width:260px" value="'+nvE(f.busca)+'" oninput="NV.fRqe.busca=this.value;nvRender()"></label>'+'</div>';
@@ -2515,7 +2520,7 @@ function nvTelaRqe(){
     '<label>Data RQE<input class="nv-in" type="date" id="nvFDataRqe" value="'+nvV("nvFDataRqe",nvHoje())+'"'+NV_IN+'></label>'+
     '<label>Observação<input class="nv-in" id="nvFObsRqe" style="width:200px" value="'+nvV("nvFObsRqe","")+'"'+NV_IN+'></label>'+
     '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvRegistrarRqe()">REGISTRAR RQE</button>'+
-    '<span class="nv-sub" style="margin-top:14px">Relatório e registro usam os marcados (ou toda a lista, se nada marcado).</span></div>';
+    (nvAdm()?'<span class="nv-sub" style="margin-top:14px">Relatório e registro usam os marcados (ou toda a lista, se nada marcado).</span>':'')+'</div>';
   h += '<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" title="Marcar todos da lista" onchange="nvMarcarTodosRqe(this.checked)"></th>'+
     '<th class="w">Nº<br>apont.</th><th>Lançado</th><th>Setor</th><th>OP</th><th>Fase OP</th><th>Cód</th><th class="desc">Descrição</th><th>UN</th><th class="n">Qtd</th><th>Lote</th></tr></thead><tbody>';
   h += lista.map(x=>'<tr class="'+(x.inter?"inter":"")+'"><td>'+(x.inter?'':'<input type="checkbox" '+(NV.sel.has(x.apont)?"checked":"")+' onchange="nvMarcarRqe(\''+x.apont+'\',this.checked)">')+'</td>'+
@@ -2591,7 +2596,8 @@ function nvTelaExp(){
   const lista = todos.filter(x=>{
     if(f.sit==="PEND" && !x.pend) return false;
     if(f.sit==="DIV" && x.status!=="DIVERGENTE") return false;
-    if(f.sit==="NC" && !(x.pend && x.status==="NÃO CONFERIDO")) return false;
+    if(f.sit==="NC" && !(x.pend && (x.status==="NÃO CONFERIDO" || x.status==="RECONFERIR"))) return false;
+    if(f.sit==="REC" && x.status!=="RECONFERIR") return false;
     if(!b) return true;
     return apSemAcento(x.cod+" "+x.desc).includes(b) || (bd.length>=8 && (x.ean===bd || x.dun===bd));
   });
@@ -2607,12 +2613,13 @@ function nvTelaExp(){
   h+='<div class="nv-card"><div class="nv-bar" style="margin:0 0 8px;justify-content:space-between"><div class="nv-kpis">'+
     '<div class="nv-kpi"><b>'+pend.length+'</b><span>pendentes de transferência</span></div>'+
     '<div class="nv-kpi"><b>'+pend.filter(x=>x.status==="NÃO CONFERIDO").length+'</b><span>pendentes não conferidos</span></div>'+
+    '<div class="nv-kpi"><b>'+pend.filter(x=>x.status==="RECONFERIR").length+'</b><span>a reconferir (estoque mudou)</span></div>'+
     '<div class="nv-kpi"><b>'+div+'</b><span>divergentes</span></div>'+
     '<div class="nv-kpi"><b>'+todos.length+'</b><span>itens com saldo no 170</span></div></div>'+
-    '<div style="text-align:right"><button class="nv-btn verde" onclick="nvAtualizarErp(this)">↻ ATUALIZAR ERP</button><div class="nv-sub" style="margin-top:4px">Estoque do ERP: '+nvE(cfg["ERP ATUALIZADO EM"]||"-")+' · '+nvE(cfg["ERP ATUALIZADO POR"]||"")+'</div>'+nvAgente(cfg)+'</div></div>'+
+    '<div style="text-align:right"><button class="nv-btn verde" onclick="nvAtualizarErp(this)">↻ ATUALIZAR ERP</button>'+(nvAdm()?'<div class="nv-sub" style="margin-top:4px">Estoque do ERP: '+nvE(cfg["ERP ATUALIZADO EM"]||"-")+' · '+nvE(cfg["ERP ATUALIZADO POR"]||"")+'</div>'+nvAgente(cfg):'')+'</div></div>'+
     '<div class="nv-bar"><label>Buscar / bipar (código, descrição, EAN, DUN)<input class="nv-in" id="nvBuscaExp" style="width:280px" value="'+nvE(f.busca)+'" oninput="NV.fExp.busca=this.value;nvRender()"></label>'+
     '<label>Mostrar<select class="nv-in" id="nvFSit" onchange="NV.fExp.sit=this.value;nvRender()">'+
-      [["PEND","Pendentes de transferência"],["NC","Pendentes não conferidos"],["DIV","Divergentes"],["TODOS","Todos com saldo no 170"]].map(o=>'<option value="'+o[0]+'"'+(f.sit===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></label></div>';
+      [["PEND","Pendentes de transferência"],["NC","Pendentes não conferidos (inclui reconferir)"],["REC","A reconferir (estoque mudou)"],["DIV","Divergentes"],["TODOS","Todos com saldo no 170"]].map(o=>'<option value="'+o[0]+'"'+(f.sit===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></label></div>';
   h+='<div class="nv-acoes"><div class="nv-bar" style="margin:0">'+
     '<button class="nv-btn" style="margin-top:14px" onclick="nvFormularioConf()">🖨 GERAR FORMULÁRIO DE CONFERÊNCIA</button>'+
     '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvSalvarConf()">SALVAR CONFERÊNCIA</button>'+
@@ -2621,18 +2628,22 @@ function nvTelaExp(){
     '<label>Nº NF transferência<input class="nv-in" id="nvFNf" style="width:120px" value="'+nvV("nvFNf","")+'"'+NV_IN+'></label>'+
     '<label>Data NF<input class="nv-in" type="date" id="nvFDataNf" value="'+nvV("nvFDataNf",nvHoje())+'"'+NV_IN+'></label>'+
     '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvRegistrarNf()">REGISTRAR TRANSFERÊNCIA</button></div>'+
-    '<div class="nv-sub">Formulário: marcados (ou os pendentes da lista). Transferência: só os marcados, com a Qtd NF da linha. Ao mudar o estoque no ERP, o item volta a ficar pendente.</div></div>';
+    (nvAdm()?'<div class="nv-sub">Formulário: marcados (ou os pendentes da lista). Transferência: só os marcados, com a Qtd NF da linha. Ao mudar o estoque no ERP, o item volta a ficar pendente.</div>':'')+'</div>';
   h+='<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" title="Marcar pendentes da lista" onchange="nvMarcarTodosExp(this.checked)"></th><th>Cód</th><th class="desc">Descrição</th><th>UN</th>'+
     '<th class="n w">Qtd<br>apontada</th><th class="w">RQE(s)</th><th class="n w">Estoque<br>170</th><th class="n w">Qtd<br>física</th><th class="n">Dif.</th><th>Obs</th><th>Conferência</th><th>Situação</th><th class="n w">Qtd<br>NF</th></tr></thead><tbody>';
   h+=lista.map(x=>{
     const dig = NV.fis[x.cod], val = dig!==undefined ? dig : (x.conf ? String(x.conf.fisico).replace(".",",") : "");
     const difV = dig!==undefined && dig!=="" ? apNum(dig)-x.est : x.dif;
     const dv = nvDivAberta(x.cod);
-    const st = x.status==="OK"?'<span class="nv-pl ok">OK</span>':x.status==="DIVERGENTE"?'<span class="nv-pl er">DIVERGENTE</span>':'<span class="nv-pl ne">NÃO CONFERIDO</span>';
+    const st = x.status==="OK"?'<span class="nv-pl ok">OK</span>':x.status==="DIVERGENTE"?'<span class="nv-pl er">DIVERGENTE</span>':
+      x.status==="RECONFERIR"?'<span class="nv-pl wa">RECONFERIR</span>'+
+        '<div class="nv-ant">última: <b>'+nvN(x.ant.fisico)+'</b> físico (ERP '+nvN(x.ant.saldo)+')<br>'+nvE(nvDataCurta(x.ant.em))+' '+nvE(x.ant.por)+'<br>'+
+        'entrou depois: <b class="'+(x.entrou<0?"nv-neg":"nv-pos")+'">'+(x.entrou>0?"+":"")+nvN(x.entrou)+'</b> · esperado <b>'+nvN(x.esperado)+'</b></div>'
+      :'<span class="nv-pl ne">NÃO CONFERIDO</span>';
     return '<tr><td>'+(x.pend?'<input type="checkbox" '+(NV.selE.has(x.cod)?"checked":"")+' onchange="NV.selE['+"this.checked?'add':'delete'"+'](\''+x.cod+'\');nvRender()">':'')+'</td>'+
       '<td>'+nvE(x.cod)+'</td><td class="dsc">'+nvE(x.desc)+'<div class="nv-sub">'+nvE(x.ean)+(x.dun?' · '+nvE(x.dun):'')+'</div></td><td>'+nvE(x.un)+'</td>'+
       '<td class="n">'+(x.apontada?nvN(x.apontada):"")+'</td><td class="rq">'+nvE(x.rqes)+'</td><td class="n"><b>'+nvN(x.est)+'</b></td>'+
-      '<td class="n"><input class="nv-in" '+(pode?"":"disabled")+' value="'+nvE(val)+'" onchange="NV.fis[\''+x.cod+'\']=this.value.trim();nvRender()"></td>'+
+      '<td class="n"><input class="nv-in" '+(pode?"":"disabled")+(x.ant?' placeholder="'+nvN(x.esperado)+'" title="Esperado = última contagem + o que entrou depois"':'')+' value="'+nvE(val)+'" onchange="NV.fis[\''+x.cod+'\']=this.value.trim();nvRender()"></td>'+
       '<td class="n '+(difV?(difV<0?"nv-neg":"nv-pos"):"")+'">'+(difV===null||difV===undefined?"":(difV>0?"+":"")+nvN(difV))+'</td>'+
       '<td><input class="nv-in" style="width:90px;text-align:left" '+(pode?"":"disabled")+' value="'+nvE(NV.obsC[x.cod]!==undefined?NV.obsC[x.cod]:(x.conf?x.conf.obs:""))+'" onchange="NV.obsC[\''+x.cod+'\']=this.value"></td>'+
       '<td>'+st+(x.conf?'<div class="nv-sub">'+nvE(nvDataCurta(x.conf.em))+' '+nvE(x.conf.por)+'</div>':'')+(dv?'<div><span class="nv-pl er">'+nvE(dv.id)+'</span></div>':'')+'</td>'+
@@ -2667,7 +2678,7 @@ function nvMarcarTodosExp(on){
 }
 async function nvAtualizarErp(btn){
   btn.disabled=true; btn.textContent="Consultando o ERP...";
-  try{ const r=await nvApi("atualizarErp"); NV.msg=nvM(r.agente ? "O estoque vem do agente (a cada 30 s). Última atualização: "+nvE(r.em||"-")+"." : "Estoque atualizado do ERP: "+r.n+" produtos.","ok"); await nvCarregar(); }
+  try{ const r=await nvApi("atualizarErp"); NV.msg=nvM(!nvAdm() ? "Estoque atualizado." : r.agente ? "O estoque vem do agente (a cada 30 s). Última atualização: "+nvE(r.em||"-")+"." : "Estoque atualizado do ERP: "+r.n+" produtos.","ok"); await nvCarregar(); }
   catch(e){ if(e.message!=="SESSAO"){ NV.msg=nvM(nvE(e.message),"er"); nvRender(); } }
 }
 function nvFormularioConf(){
@@ -2675,8 +2686,9 @@ function nvFormularioConf(){
   const it = NV.selE.size ? todos.filter(x=>NV.selE.has(x.cod)) : todos.filter(x=>x.pend);
   if(!it.length){ NV.msg=nvM("Nenhum item pendente para conferir.","wa"); nvRender(); return; }
   nvImprimir("FORMULÁRIO DE CONFERÊNCIA FÍSICA · ESTOQUE 170", it.length+" item(ns)",
-    '<table><thead><tr><th>Cód</th><th>Descrição</th><th>UN</th><th>EAN / DUN</th><th class="n">Estoque 170</th><th style="width:90px">Qtd física</th><th style="width:170px">Obs</th></tr></thead><tbody>'+
-    it.map(x=>'<tr><td>'+nvE(x.cod)+'</td><td>'+nvE(x.desc)+'</td><td>'+nvE(x.un)+'</td><td style="font-size:10px">'+nvE(x.ean)+'<br>'+nvE(x.dun)+'</td><td class="n">'+nvN(x.est)+'</td><td class="campo"></td><td class="campo"></td></tr>').join("")+
+    '<table><thead><tr><th>Cód</th><th>Descrição</th><th>UN</th><th>EAN / DUN</th><th class="n">Estoque 170</th><th class="n">Última<br>contagem</th><th class="n">Entrou<br>depois</th><th style="width:90px">Qtd física</th><th style="width:150px">Obs</th></tr></thead><tbody>'+
+    it.map(x=>'<tr><td>'+nvE(x.cod)+'</td><td>'+nvE(x.desc)+'</td><td>'+nvE(x.un)+'</td><td style="font-size:10px">'+nvE(x.ean)+'<br>'+nvE(x.dun)+'</td><td class="n">'+nvN(x.est)+'</td>'+
+      '<td class="n">'+(x.ant?nvN(x.ant.fisico)+'<div style="font-size:9px">'+nvE(nvDataCurta(x.ant.em))+'</div>':'')+'</td><td class="n">'+(x.ant?(x.entrou>0?"+":"")+nvN(x.entrou):'')+'</td><td class="campo"></td><td class="campo"></td></tr>').join("")+
     '</tbody></table><p style="margin-top:18px">Conferido por: ______________________ &nbsp;&nbsp; Data: ___/___/______</p>');
 }
 function nvConfDigitadas(){
