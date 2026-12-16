@@ -454,6 +454,13 @@ body.view-novo .kpi-controls,body.view-novo .supervisors,body.view-novo .workspa
 .nv-t td.c input.nv-in{text-align:center}
 .nv-cb{color:#4d5c52;font-size:11px}
 .nv-cb span{font-size:9.5px;font-weight:700;color:#8a978e;letter-spacing:.3px}
+/* Controle RQE: colunas com largura fixa e alinhamento padrão */
+.nv-t.nv-rqe{table-layout:fixed;width:100%}
+.nv-t.nv-rqe th,.nv-t.nv-rqe td{padding:6px 8px;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
+.nv-t.nv-rqe th{vertical-align:bottom}
+.nv-t.nv-rqe td.dsc{white-space:normal;line-height:1.3}
+.nv-t.nv-rqe td.n,.nv-t.nv-rqe th.n{padding-right:14px}
+.nv-t.nv-rqe td{white-space:nowrap}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -2525,11 +2532,11 @@ function nvTelaRqe(){
     '<label>Observação<input class="nv-in" id="nvFObsRqe" style="width:200px" value="'+nvV("nvFObsRqe","")+'"'+NV_IN+'></label>'+
     '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvRegistrarRqe()">REGISTRAR RQE</button>'+
     (nvAdm()?'<span class="nv-sub" style="margin-top:14px">Relatório e registro usam os marcados (ou toda a lista, se nada marcado).</span>':'')+'</div>';
-  h += '<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" id="nvTodosRqe" title="Marcar / desmarcar todos" '+(lista.length&&lista.every(x=>NV.sel.has(x.apont))?"checked":"")+' onchange="nvMarcarTodosRqe(this.checked)"></th>'+
-    '<th class="w">Nº<br>apont.</th><th>Lançado</th><th>Setor</th><th>OP</th><th>Fase OP</th><th>Cód</th><th class="desc">Descrição</th><th>UN</th><th class="n">Qtd</th><th>Lote</th></tr></thead><tbody>';
-  h += lista.map(x=>'<tr class="'+(x.inter?"inter":"")+'"><td>'+(x.inter?'':'<input type="checkbox" '+(NV.sel.has(x.apont)?"checked":"")+' onchange="nvMarcarRqe(\''+x.apont+'\',this.checked)">')+'</td>'+
-    '<td>'+x.apont+'</td><td>'+nvE(x.data)+'</td><td>'+nvE(x.setor)+'</td><td>'+nvE(x.op)+'</td><td>'+nvE(x.fase)+(x.inter?' <span class="nv-pl wa">AGUARDA '+nvE(String(x.fase).toUpperCase())+'</span>':'')+(x.semOp?' <span class="nv-pl ne" title="OP não encontrada no painel">sem OP</span>':'')+'</td>'+
-    '<td>'+nvE(x.cod)+'</td><td class="dsc">'+nvE(x.desc)+'</td><td>'+nvE(x.un)+'</td><td class="n"><b>'+nvN(x.qtd)+'</b></td><td>'+nvE(x.lote)+'</td></tr>').join("") ||
+  h += '<div class="nv-tw"><table class="nv-t nv-fit nv-rqe"><colgroup><col style="width:34px"><col style="width:62px"><col style="width:84px"><col style="width:110px"><col style="width:64px"><col style="width:120px"><col style="width:70px"><col><col style="width:48px"><col style="width:80px"><col style="width:110px"></colgroup><thead><tr><th class="c"><input type="checkbox" id="nvTodosRqe" title="Marcar / desmarcar todos" '+(lista.length&&lista.every(x=>NV.sel.has(x.apont))?"checked":"")+' onchange="nvMarcarTodosRqe(this.checked)"></th>'+
+    '<th class="c">Nº<br>apont.</th><th class="c">Lançado</th><th>Setor</th><th class="c">OP</th><th>Fase OP</th><th class="c">Cód</th><th>Descrição</th><th class="c">UN</th><th class="n">Qtd</th><th class="c">Lote</th></tr></thead><tbody>';
+  h += lista.map(x=>'<tr class="'+(x.inter?"inter":"")+'"><td class="c">'+(x.inter?'':'<input type="checkbox" '+(NV.sel.has(x.apont)?"checked":"")+' onchange="nvMarcarRqe(\''+x.apont+'\',this.checked)">')+'</td>'+
+    '<td class="c">'+x.apont+'</td><td class="c">'+nvE(x.data)+'</td><td>'+nvE(x.setor)+'</td><td class="c">'+nvE(x.op)+'</td><td>'+nvE(x.fase)+(x.inter?' <span class="nv-pl wa">AGUARDA '+nvE(String(x.fase).toUpperCase())+'</span>':'')+(x.semOp?' <span class="nv-pl ne" title="OP não encontrada no painel">sem OP</span>':'')+'</td>'+
+    '<td class="c">'+nvE(x.cod)+'</td><td class="dsc">'+nvE(x.desc)+'</td><td class="c">'+nvE(x.un)+'</td><td class="n"><b>'+nvN(x.qtd)+'</b></td><td class="c">'+nvE(x.lote)+'</td></tr>').join("") ||
     '<tr><td colspan="11" class="nv-sub" style="padding:16px">Nenhum apontamento pendente de RQE.</td></tr>';
   h += '</tbody></table></div></div>';
   return h;
