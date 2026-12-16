@@ -450,6 +450,8 @@ body.view-novo .kpi-controls,body.view-novo .supervisors,body.view-novo .workspa
 .nv-ant{font-size:10.5px;line-height:1.3;color:#5b6b60;margin-top:3px;white-space:nowrap}
 .nv-mini{align-self:flex-end;margin-bottom:2px;border:1px solid var(--linha);background:#f6faf5;border-radius:8px;padding:5px 9px;font-size:11.5px;color:#5b6b60;white-space:nowrap}
 .nv-mini b{color:var(--verde)}
+.nv-t td.c,.nv-t th.c{text-align:center}
+.nv-t td.c input.nv-in{text-align:center}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -2631,7 +2633,7 @@ function nvTelaExp(){
     '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvRegistrarNf()">REGISTRAR TRANSFERÊNCIA</button></div>'+
     (nvAdm()?'<div class="nv-sub">Formulário: marcados (ou os pendentes da lista). Transferência: só os marcados, com a Qtd NF da linha. Ao mudar o estoque no ERP, o item volta a ficar pendente.</div>':'')+'</div>';
   h+='<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" id="nvTodosExp" title="Marcar / desmarcar todos" '+(lista.some(x=>x.pend)&&lista.filter(x=>x.pend).every(x=>NV.selE.has(x.cod))?"checked":"")+' onchange="nvMarcarTodosExp(this.checked)"></th><th>Cód</th><th class="desc">Descrição</th><th>UN</th>'+
-    '<th class="n w">Qtd<br>apontada</th><th class="w">RQE(s)</th><th class="n w">Estoque<br>170</th><th class="n w">Qtd<br>física</th><th class="n">Dif.</th><th>Obs</th><th>Conferência</th><th>Situação</th><th class="n w">Qtd<br>NF</th></tr></thead><tbody>';
+    '<th class="n w">Qtd<br>apontada</th><th class="w">RQE(s)</th><th class="n w">Estoque<br>170</th><th class="n w">Qtd<br>física</th><th class="n">Dif.</th><th>Obs</th><th>Conferência</th><th>Situação</th><th class="c w">Qtd<br>NF</th></tr></thead><tbody>';
   h+=lista.map(x=>{
     const dig = NV.fis[x.cod], val = dig!==undefined ? dig : (x.conf ? String(x.conf.fisico).replace(".",",") : "");
     const difV = dig!==undefined && dig!=="" ? apNum(dig)-x.est : x.dif;
@@ -2649,7 +2651,7 @@ function nvTelaExp(){
       '<td><input class="nv-in" style="width:90px;text-align:left" '+(pode?"":"disabled")+' value="'+nvE(NV.obsC[x.cod]!==undefined?NV.obsC[x.cod]:(x.conf?x.conf.obs:""))+'" onchange="NV.obsC[\''+x.cod+'\']=this.value"></td>'+
       '<td>'+st+(x.conf?'<div class="nv-sub">'+nvE(nvDataCurta(x.conf.em))+' '+nvE(x.conf.por)+'</div>':'')+(dv?'<div><span class="nv-pl er">'+nvE(dv.id)+'</span></div>':'')+'</td>'+
       '<td>'+(x.pend?'<span class="nv-pl wa">PENDENTE<br>TRANSF.</span>':'<span class="nv-pl ok">TRANSFERIDO</span>')+(x.ultNf?'<div class="nv-sub">última NF '+nvE(x.ultNf.nf)+' · saldo '+nvN(x.ultNf.saldo)+'</div>':'')+'</td>'+
-      '<td class="n">'+(x.pend?'<input class="nv-in" '+(pode?"":"disabled")+' value="'+nvE(NV.qnf[x.cod]!==undefined?NV.qnf[x.cod]:String(x.est).replace(".",","))+'" onchange="NV.qnf[\''+x.cod+'\']=this.value.trim()">':'')+'</td></tr>';
+      '<td class="c">'+(x.pend?'<input class="nv-in" '+(pode?"":"disabled")+' value="'+nvE(NV.qnf[x.cod]!==undefined?NV.qnf[x.cod]:String(x.est).replace(".",","))+'" onchange="NV.qnf[\''+x.cod+'\']=this.value.trim()">':'')+'</td></tr>';
   }).join("") || '<tr><td colspan="13" class="nv-sub" style="padding:16px">Nenhum item nesta seleção.</td></tr>';
   h+='</tbody></table></div></div>';
   return h;
@@ -2735,7 +2737,7 @@ async function nvRegistrarNf(){
   const ruim=itens.find(i=>!(i.qtd>0)); if(ruim){ NV.msg=nvM("Qtd NF inválida no item "+nvE(ruim.cod)+".","er"); nvRender(); return; }
   const div=it.filter(x=>nvDivAberta(x.cod));
   if(!confirm("Registrar a NF "+nf+" com "+itens.length+" item(ns)?\n\n"+itens.map(i=>i.cod+" - "+i.desc.slice(0,32)+": "+nvN(i.qtd)+" "+i.un).join("\n")+(div.length?"\n\nATENÇÃO: "+div.length+" item(ns) com divergência aberta.":""))) return;
-  try{ await nvApi("registrarNf",{nf, data:dt, itens}); NV.selE.clear(); NV.qnf={}; delete NV.form.nvFNf; NV.msg=nvM("NF "+nvE(nf)+" registrada para "+itens.length+" item(ns).","ok"); await nvCarregar(); }
+  try{ await nvApi("registrarNf",{nf, data:dt, itens}); NV.selE.clear(); NV.qnf={}; delete NV.form.nvFNf; if(NV.fExp.sit==="TODOS") NV.fExp.sit="PEND"; NV.msg=nvM("NF "+nvE(nf)+" registrada para "+itens.length+" item(ns). Eles saíram da lista e estão em NFs registradas.","ok"); await nvCarregar(); }
   catch(e){ if(e.message!=="SESSAO"){ NV.msg=nvM(nvE(e.message),"er"); nvRender(); } }
 }
 async function nvDesfazerNf(nf){
