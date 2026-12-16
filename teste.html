@@ -452,6 +452,8 @@ body.view-novo .kpi-controls,body.view-novo .supervisors,body.view-novo .workspa
 .nv-mini b{color:var(--verde)}
 .nv-t td.c,.nv-t th.c{text-align:center}
 .nv-t td.c input.nv-in{text-align:center}
+.nv-cb{color:#4d5c52;font-size:11px}
+.nv-cb span{font-size:9.5px;font-weight:700;color:#8a978e;letter-spacing:.3px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -2644,7 +2646,7 @@ function nvTelaExp(){
         'entrou depois: <b class="'+(x.entrou<0?"nv-neg":"nv-pos")+'">'+(x.entrou>0?"+":"")+nvN(x.entrou)+'</b> · esperado <b>'+nvN(x.esperado)+'</b></div>'
       :'<span class="nv-pl ne">NÃO CONFERIDO</span>';
     return '<tr><td>'+(x.pend?'<input type="checkbox" '+(NV.selE.has(x.cod)?"checked":"")+' onchange="NV.selE['+"this.checked?'add':'delete'"+'](\''+x.cod+'\');nvRender()">':'')+'</td>'+
-      '<td>'+nvE(x.cod)+'</td><td class="dsc">'+nvE(x.desc)+'<div class="nv-sub">'+nvE(x.ean)+(x.dun?' · '+nvE(x.dun):'')+'</div></td><td>'+nvE(x.un)+'</td>'+
+      '<td>'+nvE(x.cod)+'</td><td class="dsc">'+nvE(x.desc)+'<div class="nv-sub nv-cb">'+(x.ean?'<span>EAN 13</span> '+nvE(x.ean):'')+(x.ean&&x.dun?' &nbsp;·&nbsp; ':'')+(x.dun?'<span>DUN 14</span> '+nvE(x.dun):'')+'</div></td><td>'+nvE(x.un)+'</td>'+
       '<td class="n">'+(x.apontada?nvN(x.apontada):"")+'</td><td class="rq">'+nvE(x.rqes)+'</td><td class="n"><b>'+nvN(x.est)+'</b></td>'+
       '<td class="n"><input class="nv-in" '+(pode?"":"disabled")+(x.ant?' placeholder="'+nvN(x.esperado)+'" title="Esperado = última contagem + o que entrou depois"':'')+' value="'+nvE(val)+'" onchange="NV.fis[\''+x.cod+'\']=this.value.trim();nvRender()"></td>'+
       '<td class="n '+(difV?(difV<0?"nv-neg":"nv-pos"):"")+'">'+(difV===null||difV===undefined?"":(difV>0?"+":"")+nvN(difV))+'</td>'+
@@ -2691,7 +2693,7 @@ function nvFormularioConf(){
   if(!it.length){ NV.msg=nvM("Nenhum item pendente para conferir.","wa"); nvRender(); return; }
   nvImprimir("FORMULÁRIO DE CONFERÊNCIA FÍSICA · ESTOQUE 170", it.length+" item(ns)",
     '<table><thead><tr><th>Cód</th><th>Descrição</th><th>UN</th><th>EAN / DUN</th><th class="n">Estoque 170</th><th class="n">Última<br>contagem</th><th class="n">Entrou<br>depois</th><th style="width:90px">Qtd física</th><th style="width:150px">Obs</th></tr></thead><tbody>'+
-    it.map(x=>'<tr><td>'+nvE(x.cod)+'</td><td>'+nvE(x.desc)+'</td><td>'+nvE(x.un)+'</td><td style="font-size:10px">'+nvE(x.ean)+'<br>'+nvE(x.dun)+'</td><td class="n">'+nvN(x.est)+'</td>'+
+    it.map(x=>'<tr><td>'+nvE(x.cod)+'</td><td>'+nvE(x.desc)+'</td><td>'+nvE(x.un)+'</td><td style="font-size:10px">'+(x.ean?'EAN 13: '+nvE(x.ean):'')+'<br>'+(x.dun?'DUN 14: '+nvE(x.dun):'')+'</td><td class="n">'+nvN(x.est)+'</td>'+
       '<td class="n">'+(x.ant?nvN(x.ant.fisico)+'<div style="font-size:9px">'+nvE(nvDataCurta(x.ant.em))+'</div>':'')+'</td><td class="n">'+(x.ant?(x.entrou>0?"+":"")+nvN(x.entrou):'')+'</td><td class="campo"></td><td class="campo"></td></tr>').join("")+
     '</tbody></table><p style="margin-top:18px">Conferido por: ______________________ &nbsp;&nbsp; Data: ___/___/______</p>');
 }
