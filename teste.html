@@ -2485,7 +2485,7 @@ function nvOpt(vals, atual, todos){ return (todos?'<option value="">'+todos+'</o
 function nvTelaRqe(){
   const todos = nvPendentesRqe();
   const f = NV.fRqe, b = apSemAcento(f.busca);
-  const lista = todos.filter(x=>(f.inter || !x.inter) && (!f.setor || x.setor===f.setor) &&
+  const lista = todos.filter(x=>!x.inter && (!f.setor || x.setor===f.setor) &&
     (!b || apSemAcento([x.apont,x.op,x.cod,x.desc,x.lote].join(" ")).includes(b)));
   const finais = todos.filter(x=>!x.inter), inter = todos.length - finais.length;
   const setores = [...new Set(todos.map(x=>x.setor))].sort();
@@ -2493,13 +2493,12 @@ function nvTelaRqe(){
   const semAp = !apLinhas.length;
   let h = '<div class="nv-card"><div class="nv-kpis">'+
     '<div class="nv-kpi"><b>'+finais.length+'</b><span>pendentes de RQE</span></div>'+
-    '<div class="nv-kpi"><b>'+inter+'</b><span>aguardando próxima fase</span></div>'+
+    '<div class="nv-kpi" title="Produzidos em OPs que ainda passam por rotulagem ou empacotado: entram no RQE só pelo apontamento da fase final"><b>'+inter+'</b><span>aguardando rotulagem/empacotado (não entram)</span></div>'+
     '<div class="nv-kpi"><b>'+NV.sel.size+'</b><span>marcados</span></div></div>';
   if(semAp) h += '<div style="margin-top:8px">'+nvM("Os apontamentos ainda não carregaram (vêm da BASE APONTAMENTO pelo painel). "+(chavePainel?"Aguarde.":"Entre uma vez como HIPER para o servidor aprender a chave do painel."),"wa")+'</div>';
   h += '<div class="nv-bar" style="margin-top:10px">'+
     '<label>Setor<select class="nv-in" id="nvFSetor" onchange="NV.fRqe.setor=this.value;nvRender()">'+nvOpt(setores,f.setor,"Todos")+'</select></label>'+
-    '<label>Buscar (apont., OP, código, descrição, lote)<input class="nv-in" id="nvBuscaRqe" style="width:260px" value="'+nvE(f.busca)+'" oninput="NV.fRqe.busca=this.value;nvRender()"></label>'+
-    '<label style="flex-direction:row;align-items:center;gap:5px;margin-top:14px"><input type="checkbox" '+(f.inter?"checked":"")+' onchange="NV.fRqe.inter=this.checked;nvRender()"> mostrar os que aguardam rotulagem/empacotado</label></div>';
+    '<label>Buscar (apont., OP, código, descrição, lote)<input class="nv-in" id="nvBuscaRqe" style="width:260px" value="'+nvE(f.busca)+'" oninput="NV.fRqe.busca=this.value;nvRender()"></label>'+'</div>';
   const pode = podeFn("rqe");
   h += '<div class="nv-bar nv-acoes"><button class="nv-btn" style="margin-top:14px" onclick="nvRelatorioRqe()">🖨 GERAR RELATÓRIO RQE</button>'+
     '<label>Nº RQE (M8)<input class="nv-in" id="nvFNrRqe" style="width:130px" value="'+nvV("nvFNrRqe","")+'"'+NV_IN+'></label>'+
