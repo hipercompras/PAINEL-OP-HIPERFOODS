@@ -448,6 +448,8 @@ body.view-novo .kpi-controls,body.view-novo .supervisors,body.view-novo .workspa
 .nv-sub-abas button.on{background:var(--verde);color:#fff;border-color:var(--verde)}
 .nv-sub-abas button.on .nv-cont{background:#fff;color:var(--verde)}
 .nv-ant{font-size:10.5px;line-height:1.3;color:#5b6b60;margin-top:3px;white-space:nowrap}
+.nv-mini{align-self:flex-end;margin-bottom:2px;border:1px solid var(--linha);background:#f6faf5;border-radius:8px;padding:5px 9px;font-size:11.5px;color:#5b6b60;white-space:nowrap}
+.nv-mini b{color:var(--verde)}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -2506,13 +2508,11 @@ function nvTelaRqe(){
   let h = '<div class="nv-sub-abas"><button class="'+(sub==="pend"?"on":"")+'" onclick="NV.subRqe=\'pend\';nvRender()">Pendentes de RQE <span class="nv-cont">'+finais.length+'</span></button>'+
     '<button class="'+(sub==="hist"?"on":"")+'" onclick="NV.subRqe=\'hist\';nvRender()">RQEs registradas <span class="nv-cont">'+nAtivas+'</span></button></div>';
   if(sub==="hist") return h + nvHistRqe();
-  h += '<div class="nv-card"><div class="nv-kpis">'+
-    '<div class="nv-kpi"><b>'+finais.length+'</b><span>pendentes de RQE</span></div>'+
-    '<div class="nv-kpi" title="Produzidos em OPs que ainda passam por rotulagem ou empacotado: entram no RQE só pelo apontamento da fase final"><b>'+inter+'</b><span>aguardando rotulagem/empacotado (não entram)</span></div>'+
-    '<div class="nv-kpi"><b>'+NV.sel.size+'</b><span>marcados</span></div></div>';
+  h += '<div class="nv-card">';
   if(semAp) h += '<div style="margin-top:8px">'+nvM(nvAdm() ? "Os apontamentos ainda não carregaram (vêm da BASE APONTAMENTO pelo painel). "+(chavePainel?"Aguarde.":"Entre uma vez como HIPER para o servidor aprender a chave do painel.") : "Carregando os apontamentos, aguarde.","wa")+'</div>';
-  h += '<div class="nv-bar" style="margin-top:10px">'+
+  h += '<div class="nv-bar" style="margin-top:0">'+
     '<label>Setor<select class="nv-in" id="nvFSetor" onchange="NV.fRqe.setor=this.value;nvRender()">'+nvOpt(setores,f.setor,"Todos")+'</select></label>'+
+    '<span class="nv-mini"><b>'+finais.length+'</b> pendentes de RQE'+(NV.sel.size?' · <b>'+NV.sel.size+'</b> marcados':'')+'</span>'+
     '<label>Buscar (apont., OP, código, descrição, lote)<input class="nv-in" id="nvBuscaRqe" style="width:260px" value="'+nvE(f.busca)+'" oninput="NV.fRqe.busca=this.value;nvRender()"></label>'+'</div>';
   const pode = podeFn("rqe");
   h += '<div class="nv-bar nv-acoes"><button class="nv-btn" style="margin-top:14px" onclick="nvRelatorioRqe()">🖨 GERAR RELATÓRIO RQE</button>'+
