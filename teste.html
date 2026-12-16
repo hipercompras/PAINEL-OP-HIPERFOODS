@@ -2521,7 +2521,7 @@ function nvTelaRqe(){
     '<label>Observação<input class="nv-in" id="nvFObsRqe" style="width:200px" value="'+nvV("nvFObsRqe","")+'"'+NV_IN+'></label>'+
     '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvRegistrarRqe()">REGISTRAR RQE</button>'+
     (nvAdm()?'<span class="nv-sub" style="margin-top:14px">Relatório e registro usam os marcados (ou toda a lista, se nada marcado).</span>':'')+'</div>';
-  h += '<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" title="Marcar todos da lista" onchange="nvMarcarTodosRqe(this.checked)"></th>'+
+  h += '<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" id="nvTodosRqe" title="Marcar / desmarcar todos" '+(lista.length&&lista.every(x=>NV.sel.has(x.apont))?"checked":"")+' onchange="nvMarcarTodosRqe(this.checked)"></th>'+
     '<th class="w">Nº<br>apont.</th><th>Lançado</th><th>Setor</th><th>OP</th><th>Fase OP</th><th>Cód</th><th class="desc">Descrição</th><th>UN</th><th class="n">Qtd</th><th>Lote</th></tr></thead><tbody>';
   h += lista.map(x=>'<tr class="'+(x.inter?"inter":"")+'"><td>'+(x.inter?'':'<input type="checkbox" '+(NV.sel.has(x.apont)?"checked":"")+' onchange="nvMarcarRqe(\''+x.apont+'\',this.checked)">')+'</td>'+
     '<td>'+x.apont+'</td><td>'+nvE(x.data)+'</td><td>'+nvE(x.setor)+'</td><td>'+nvE(x.op)+'</td><td>'+nvE(x.fase)+(x.inter?' <span class="nv-pl wa">AGUARDA '+nvE(String(x.fase).toUpperCase())+'</span>':'')+(x.semOp?' <span class="nv-pl ne" title="OP não encontrada no painel">sem OP</span>':'')+'</td>'+
@@ -2548,6 +2548,7 @@ function nvHistRqe(){
 }
 function nvMarcarRqe(id,on){ on?NV.sel.add(id):NV.sel.delete(id); nvRender(); }
 function nvMarcarTodosRqe(on){
+  if(!on){ NV.sel.clear(); nvRender(); return; }
   const f=NV.fRqe, b=apSemAcento(f.busca);
   nvPendentesRqe().filter(x=>!x.inter && (!f.setor||x.setor===f.setor) && (!b||apSemAcento([x.apont,x.op,x.cod,x.desc,x.lote].join(" ")).includes(b)))
     .forEach(x=>on?NV.sel.add(x.apont):NV.sel.delete(x.apont));
@@ -2629,7 +2630,7 @@ function nvTelaExp(){
     '<label>Data NF<input class="nv-in" type="date" id="nvFDataNf" value="'+nvV("nvFDataNf",nvHoje())+'"'+NV_IN+'></label>'+
     '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvRegistrarNf()">REGISTRAR TRANSFERÊNCIA</button></div>'+
     (nvAdm()?'<div class="nv-sub">Formulário: marcados (ou os pendentes da lista). Transferência: só os marcados, com a Qtd NF da linha. Ao mudar o estoque no ERP, o item volta a ficar pendente.</div>':'')+'</div>';
-  h+='<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" title="Marcar pendentes da lista" onchange="nvMarcarTodosExp(this.checked)"></th><th>Cód</th><th class="desc">Descrição</th><th>UN</th>'+
+  h+='<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" id="nvTodosExp" title="Marcar / desmarcar todos" '+(lista.some(x=>x.pend)&&lista.filter(x=>x.pend).every(x=>NV.selE.has(x.cod))?"checked":"")+' onchange="nvMarcarTodosExp(this.checked)"></th><th>Cód</th><th class="desc">Descrição</th><th>UN</th>'+
     '<th class="n w">Qtd<br>apontada</th><th class="w">RQE(s)</th><th class="n w">Estoque<br>170</th><th class="n w">Qtd<br>física</th><th class="n">Dif.</th><th>Obs</th><th>Conferência</th><th>Situação</th><th class="n w">Qtd<br>NF</th></tr></thead><tbody>';
   h+=lista.map(x=>{
     const dig = NV.fis[x.cod], val = dig!==undefined ? dig : (x.conf ? String(x.conf.fisico).replace(".",",") : "");
@@ -2672,6 +2673,7 @@ function nvAgente(cfg){
   return '<div class="nv-sub">'+(min<=2?'<span class="nv-pl ok">AGENTE ONLINE</span>':'<span class="nv-pl er">AGENTE OFFLINE desde '+nvE(nvDataCurta(v))+'</span>')+'</div>';
 }
 function nvMarcarTodosExp(on){
+  if(!on){ NV.selE.clear(); nvRender(); return; }
   const f=NV.fExp, b=apSemAcento(f.busca);
   nvItens170().filter(x=>x.pend && (!b||apSemAcento(x.cod+" "+x.desc).includes(b))).forEach(x=>on?NV.selE.add(x.cod):NV.selE.delete(x.cod));
   nvRender();
