@@ -2598,7 +2598,13 @@ function nvTelaExp(){
   [...NV.selE].forEach(c=>{ if(!todos.find(x=>x.cod===c && x.pend)) NV.selE.delete(c); });
   const pend=todos.filter(x=>x.pend), div=todos.filter(x=>x.status==="DIVERGENTE").length;
   const pode=podeFn("exp");
-  let h=(pode?'':nvM("Controle Expedição em modo leitura: seu usuário só consulta.","ac"))+'<div class="nv-card"><div class="nv-bar" style="margin:0 0 8px;justify-content:space-between"><div class="nv-kpis">'+
+  const sub=NV.subExp||"pend";
+  const nNfs=new Set((NV.dados.nfs||[]).filter(n=>n.status==="ATIVA").map(n=>n.nf)).size;
+  let h=(pode?'':nvM("Controle Expedição em modo leitura: seu usuário só consulta.","ac"))+
+    '<div class="nv-sub-abas"><button class="'+(sub==="pend"?"on":"")+'" onclick="NV.subExp=\'pend\';nvRender()">Estoque 170 / pendentes de transferência <span class="nv-cont">'+pend.length+'</span></button>'+
+    '<button class="'+(sub==="hist"?"on":"")+'" onclick="NV.subExp=\'hist\';nvRender()">NFs registradas <span class="nv-cont">'+nNfs+'</span></button></div>';
+  if(sub==="hist") return h + nvHistNf();
+  h+='<div class="nv-card"><div class="nv-bar" style="margin:0 0 8px;justify-content:space-between"><div class="nv-kpis">'+
     '<div class="nv-kpi"><b>'+pend.length+'</b><span>pendentes de transferência</span></div>'+
     '<div class="nv-kpi"><b>'+pend.filter(x=>x.status==="NÃO CONFERIDO").length+'</b><span>pendentes não conferidos</span></div>'+
     '<div class="nv-kpi"><b>'+div+'</b><span>divergentes</span></div>'+
@@ -2634,12 +2640,16 @@ function nvTelaExp(){
       '<td class="n">'+(x.pend?'<input class="nv-in" '+(pode?"":"disabled")+' value="'+nvE(NV.qnf[x.cod]!==undefined?NV.qnf[x.cod]:String(x.est).replace(".",","))+'" onchange="NV.qnf[\''+x.cod+'\']=this.value.trim()">':'')+'</td></tr>';
   }).join("") || '<tr><td colspan="13" class="nv-sub" style="padding:16px">Nenhum item nesta seleção.</td></tr>';
   h+='</tbody></table></div></div>';
-  // NFs registradas
+  return h;
+}
+function nvHistNf(){
+  const pode=podeFn("exp");
+  let h='';
   const bq=apSemAcento(NV.fBuscaNf), g=new Map();
   (NV.dados.nfs||[]).forEach(n=>{ const k=n.nf+"|"+n.status; const x=g.get(k)||{nf:n.nf,status:n.status,data:n.dataNf,em:n.em,emN:n.emN,por:n.por,itens:[]}; x.itens.push(n); g.set(k,x); });
   const gl=[...g.values()].filter(x=>!bq||apSemAcento(x.nf+" "+x.itens.map(i=>i.cod+" "+i.desc+" "+i.rqes).join(" ")).includes(bq)).sort((a,b)=>b.emN-a.emN).slice(0,60);
   h+='<div class="nv-card"><h3>Transferências registradas (NF)</h3><div class="nv-bar"><label>Buscar (NF, código, RQE)<input class="nv-in" id="nvBuscaNf" style="width:240px" value="'+nvE(NV.fBuscaNf)+'" oninput="NV.fBuscaNf=this.value;nvRender()"></label></div>'+
-    '<div class="nv-tw" style="max-height:40vh"><table class="nv-t"><thead><tr><th>Nº NF</th><th>Data</th><th>Itens</th><th>Registrada</th><th>Por</th><th>Situação</th><th></th></tr></thead><tbody>'+
+    '<div class="nv-tw"><table class="nv-t"><thead><tr><th>Nº NF</th><th>Data</th><th>Itens</th><th>Registrada</th><th>Por</th><th>Situação</th><th></th></tr></thead><tbody>'+
     gl.map(x=>'<tr><td><b>'+nvE(x.nf)+'</b></td><td>'+nvE(String(x.data).slice(0,10))+'</td><td class="dsc">'+nvE(x.itens.map(i=>i.cod+" ("+nvN(i.qtd)+" "+i.un+")").join(" · "))+'</td><td>'+nvE(nvDataCurta(x.em))+'</td><td>'+nvE(x.por)+'</td>'+
       '<td>'+(x.status==="ATIVA"?'<span class="nv-pl ok">ATIVA</span>':'<span class="nv-pl ne">DESFEITA</span>')+'</td><td>'+(x.status==="ATIVA"&&pode?'<button class="nv-btn perigo" onclick="nvDesfazerNf(\''+nvE(x.nf)+'\')">DESFAZER</button>':'')+'</td></tr>').join("")+
     '</tbody></table></div></div>';
