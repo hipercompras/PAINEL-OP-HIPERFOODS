@@ -443,6 +443,11 @@ body.view-novo .kpi-controls,body.view-novo .supervisors,body.view-novo .workspa
 .nv-t.nv-fit .nv-pl{white-space:nowrap;font-size:10px}
 .nv-acoes{margin:10px 0;padding:8px 10px;background:#f6faf5;border:1px solid var(--linha);border-radius:10px}
 
+.nv-sub-abas{display:flex;gap:6px;margin:0 0 10px}
+.nv-sub-abas button{border:1px solid var(--linha);background:#fff;color:var(--verde);font:inherit;font-size:12.5px;font-weight:800;padding:7px 14px;border-radius:999px;cursor:pointer}
+.nv-sub-abas button.on{background:var(--verde);color:#fff;border-color:var(--verde)}
+.nv-sub-abas button.on .nv-cont{background:#fff;color:var(--verde)}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
@@ -2491,7 +2496,12 @@ function nvTelaRqe(){
   const setores = [...new Set(todos.map(x=>x.setor))].sort();
   [...NV.sel].forEach(id=>{ if(!finais.find(x=>x.apont===id)) NV.sel.delete(id); });
   const semAp = !apLinhas.length;
-  let h = '<div class="nv-card"><div class="nv-kpis">'+
+  const sub = NV.subRqe || "pend";
+  const nAtivas = new Set((NV.dados.rqe||[]).filter(x=>x.status==="ATIVA").map(x=>x.rqe)).size;
+  let h = '<div class="nv-sub-abas"><button class="'+(sub==="pend"?"on":"")+'" onclick="NV.subRqe=\'pend\';nvRender()">Pendentes de RQE <span class="nv-cont">'+finais.length+'</span></button>'+
+    '<button class="'+(sub==="hist"?"on":"")+'" onclick="NV.subRqe=\'hist\';nvRender()">RQEs registradas <span class="nv-cont">'+nAtivas+'</span></button></div>';
+  if(sub==="hist") return h + nvHistRqe();
+  h += '<div class="nv-card"><div class="nv-kpis">'+
     '<div class="nv-kpi"><b>'+finais.length+'</b><span>pendentes de RQE</span></div>'+
     '<div class="nv-kpi" title="Produzidos em OPs que ainda passam por rotulagem ou empacotado: entram no RQE só pelo apontamento da fase final"><b>'+inter+'</b><span>aguardando rotulagem/empacotado (não entram)</span></div>'+
     '<div class="nv-kpi"><b>'+NV.sel.size+'</b><span>marcados</span></div></div>';
@@ -2513,13 +2523,17 @@ function nvTelaRqe(){
     '<td>'+nvE(x.cod)+'</td><td class="dsc">'+nvE(x.desc)+'</td><td>'+nvE(x.un)+'</td><td class="n"><b>'+nvN(x.qtd)+'</b></td><td>'+nvE(x.lote)+'</td></tr>').join("") ||
     '<tr><td colspan="11" class="nv-sub" style="padding:16px">Nenhum apontamento pendente de RQE.</td></tr>';
   h += '</tbody></table></div></div>';
-  // RQEs registradas
+  return h;
+}
+function nvHistRqe(){
+  const pode = podeFn("rqe");
+  let h = '';
   const bq = apSemAcento(NV.fBuscaRqe);
   const grupos = new Map();
   (NV.dados.rqe||[]).forEach(x=>{ const g = grupos.get(x.rqe+"|"+x.status) || {rqe:x.rqe, status:x.status, data:x.dataRqe, em:x.em, emN:x.emN, por:x.por, itens:[]}; g.itens.push(x); grupos.set(x.rqe+"|"+x.status, g); });
   const gl = [...grupos.values()].filter(g=>!bq || apSemAcento(g.rqe+" "+g.itens.map(i=>i.apont+" "+i.cod+" "+i.desc).join(" ")).includes(bq)).sort((a,b)=>b.emN-a.emN).slice(0,80);
   h += '<div class="nv-card"><h3>RQEs registradas</h3><div class="nv-bar"><label>Buscar (nº RQE, nº apont., código)<input class="nv-in" id="nvBuscaHistRqe" style="width:260px" value="'+nvE(NV.fBuscaRqe)+'" oninput="NV.fBuscaRqe=this.value;nvRender()"></label></div>'+
-    '<div class="nv-tw" style="max-height:40vh"><table class="nv-t"><thead><tr><th>Nº RQE</th><th>Data</th><th class="n">Apont.</th><th>Itens</th><th>Registrada</th><th>Por</th><th>Situação</th><th></th></tr></thead><tbody>'+
+    '<div class="nv-tw"><table class="nv-t"><thead><tr><th>Nº RQE</th><th>Data</th><th class="n">Apont.</th><th>Itens</th><th>Registrada</th><th>Por</th><th>Situação</th><th></th></tr></thead><tbody>'+
     gl.map(g=>'<tr><td><b>'+nvE(g.rqe)+'</b></td><td>'+nvE(String(g.data).slice(0,10))+'</td><td class="n">'+g.itens.length+'</td><td class="dsc">'+
       nvE(g.itens.slice(0,4).map(i=>i.cod+" "+i.desc.slice(0,28)+" ("+nvN(i.qtd)+")").join(" · "))+(g.itens.length>4?" ...":"")+'</td><td>'+nvE(nvDataCurta(g.em))+'</td><td>'+nvE(g.por)+'</td>'+
       '<td>'+(g.status==="ATIVA"?'<span class="nv-pl ok">ATIVA</span>':'<span class="nv-pl ne">DESFEITA</span>')+'</td>'+
