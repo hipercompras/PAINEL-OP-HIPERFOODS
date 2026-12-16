@@ -2607,6 +2607,15 @@ function nvTelaExp(){
     '<div class="nv-bar"><label>Buscar / bipar (código, descrição, EAN, DUN)<input class="nv-in" id="nvBuscaExp" style="width:280px" value="'+nvE(f.busca)+'" oninput="NV.fExp.busca=this.value;nvRender()"></label>'+
     '<label>Mostrar<select class="nv-in" id="nvFSit" onchange="NV.fExp.sit=this.value;nvRender()">'+
       [["PEND","Pendentes de transferência"],["NC","Pendentes não conferidos"],["DIV","Divergentes"],["TODOS","Todos com saldo no 170"]].map(o=>'<option value="'+o[0]+'"'+(f.sit===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></label></div>';
+  h+='<div class="nv-acoes"><div class="nv-bar" style="margin:0">'+
+    '<button class="nv-btn" style="margin-top:14px" onclick="nvFormularioConf()">🖨 GERAR FORMULÁRIO DE CONFERÊNCIA</button>'+
+    '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvSalvarConf()">SALVAR CONFERÊNCIA</button>'+
+    '<button class="nv-btn amb" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvGerarDiv()">⚠ GERAR DIVERGÊNCIA</button>'+
+    '<span style="flex:1"></span>'+
+    '<label>Nº NF transferência<input class="nv-in" id="nvFNf" style="width:120px" value="'+nvV("nvFNf","")+'"'+NV_IN+'></label>'+
+    '<label>Data NF<input class="nv-in" type="date" id="nvFDataNf" value="'+nvV("nvFDataNf",nvHoje())+'"'+NV_IN+'></label>'+
+    '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvRegistrarNf()">REGISTRAR TRANSFERÊNCIA</button></div>'+
+    '<div class="nv-sub">Formulário: marcados (ou os pendentes da lista). Transferência: só os marcados, com a Qtd NF da linha. Ao mudar o estoque no ERP, o item volta a ficar pendente.</div></div>';
   h+='<div class="nv-tw"><table class="nv-t nv-fit"><thead><tr><th><input type="checkbox" title="Marcar pendentes da lista" onchange="nvMarcarTodosExp(this.checked)"></th><th>Cód</th><th class="desc">Descrição</th><th>UN</th>'+
     '<th class="n w">Qtd<br>apontada</th><th class="w">RQE(s)</th><th class="n w">Estoque<br>170</th><th class="n w">Qtd<br>física</th><th class="n">Dif.</th><th>Obs</th><th>Conferência</th><th>Situação</th><th class="n w">Qtd<br>NF</th></tr></thead><tbody>';
   h+=lista.map(x=>{
@@ -2624,16 +2633,7 @@ function nvTelaExp(){
       '<td>'+(x.pend?'<span class="nv-pl wa">PENDENTE<br>TRANSF.</span>':'<span class="nv-pl ok">TRANSFERIDO</span>')+(x.ultNf?'<div class="nv-sub">última NF '+nvE(x.ultNf.nf)+' · saldo '+nvN(x.ultNf.saldo)+'</div>':'')+'</td>'+
       '<td class="n">'+(x.pend?'<input class="nv-in" '+(pode?"":"disabled")+' value="'+nvE(NV.qnf[x.cod]!==undefined?NV.qnf[x.cod]:String(x.est).replace(".",","))+'" onchange="NV.qnf[\''+x.cod+'\']=this.value.trim()">':'')+'</td></tr>';
   }).join("") || '<tr><td colspan="13" class="nv-sub" style="padding:16px">Nenhum item nesta seleção.</td></tr>';
-  h+='</tbody></table></div>';
-  h+='<div class="nv-bar" style="margin-top:10px">'+
-    '<button class="nv-btn" onclick="nvFormularioConf()">🖨 GERAR FORMULÁRIO DE CONFERÊNCIA</button>'+
-    '<button class="nv-btn prim" '+(pode?"":"disabled")+' onclick="nvSalvarConf()">SALVAR CONFERÊNCIA</button>'+
-    '<button class="nv-btn amb" '+(pode?"":"disabled")+' onclick="nvGerarDiv()">⚠ GERAR DIVERGÊNCIA</button>'+
-    '<span style="flex:1"></span>'+
-    '<label>Nº NF transferência<input class="nv-in" id="nvFNf" style="width:120px" value="'+nvV("nvFNf","")+'"'+NV_IN+'></label>'+
-    '<label>Data NF<input class="nv-in" type="date" id="nvFDataNf" value="'+nvV("nvFDataNf",nvHoje())+'"'+NV_IN+'></label>'+
-    '<button class="nv-btn prim" style="margin-top:14px" '+(pode?"":"disabled")+' onclick="nvRegistrarNf()">REGISTRAR TRANSFERÊNCIA</button></div>'+
-    '<div class="nv-sub">Formulário: marcados (ou os pendentes da lista). Transferência: só os marcados, com a Qtd NF da linha. Ao mudar o estoque no ERP, o item volta a ficar pendente.</div></div>';
+  h+='</tbody></table></div></div>';
   // NFs registradas
   const bq=apSemAcento(NV.fBuscaNf), g=new Map();
   (NV.dados.nfs||[]).forEach(n=>{ const k=n.nf+"|"+n.status; const x=g.get(k)||{nf:n.nf,status:n.status,data:n.dataNf,em:n.em,emN:n.emN,por:n.por,itens:[]}; x.itens.push(n); g.set(k,x); });
