@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Painel de Ordens de Produção - V50</title>
+<title>Painel de Ordens de Produção - V51</title>
 <style>
 :root {
   --verde:#064d36; --verde2:#0b6548; --verde3:#eaf5ec; --amarelo:#ffb617;
@@ -69,6 +69,7 @@ h1{font-size:22px;margin:0;color:var(--verde);letter-spacing:-.4px}
 .filter-input{border:1px solid var(--linha);border-radius:9px;padding:6px 8px;outline:none;font-size:12px;color:var(--texto);background:#fff}
 .filter-input:focus,.search:focus{border-color:var(--verde);box-shadow:0 0 0 2px rgba(6,77,54,.12)}
 .filter-input.lote{width:130px}
+.filter-input.exato{width:92px}
 .filters .mini-btn{padding:7px 9px}
 .search{width:290px;max-width:42vw;border:1px solid var(--linha);border-radius:9px;padding:8px 10px;outline:none;font-size:12px}
 .table-wrap{flex:1;min-height:0;overflow:auto;border:1px solid #e7ece8;border-radius:11px;scrollbar-width:thin}
@@ -448,6 +449,8 @@ body.smartphone.has-menu .app{margin-left:0}
           <div class="filter-field"><label for="fDtInicio">Dt Início a partir de</label><input class="filter-input" type="date" id="fDtInicio"></div>
           <div class="filter-field"><label for="fDtFim">Dt Fim até</label><input class="filter-input" type="date" id="fDtFim"></div>
           <button class="mini-btn" onclick="clearPeriodo()">Limpar</button>
+          <div class="filter-field"><label for="fCodigo">Código</label><input class="filter-input exato" id="fCodigo" inputmode="numeric" autocomplete="off" placeholder="Exato" title="Mostra só o código digitado (71 não traz 710 nem 171)"></div>
+          <div class="filter-field"><label for="fOp">Nº OP</label><input class="filter-input exato" id="fOp" inputmode="numeric" autocomplete="off" placeholder="Exato" title="Mostra só a OP digitada"></div>
           <input class="search" id="search" placeholder="Buscar OP, código, lote, descrição ou observação...">
         </div>
       </div>
@@ -464,7 +467,7 @@ body.smartphone.has-menu .app{margin-left:0}
       </div>
       <div class="footer">
         <span id="recordInfo"></span>
-        <span>V50 • Saldo a Produzir • Qtd Final abre os apontamentos da OP • Apontamentos • Senha • Controle Cereja • Exportar Excel • Filtro por período • Atualização automática 5 min</span>
+        <span>V51 • Busca exata por Código e OP • Saldo a Produzir • Qtd Final abre os apontamentos da OP • Apontamentos • Senha • Controle Cereja • Exportar Excel • Filtro por período • Atualização automática 5 min</span>
       </div>
     </main>
   </div>
@@ -490,7 +493,7 @@ body.smartphone.has-menu .app{margin-left:0}
           <div class="gt-legend"><span><i style="background:#e07b00"></i>Preparo (início → pronto p/ envase)</span><span><i style="background:#17a259"></i>Envase (lead time da embalagem)</span><span><i style="background:#c00000"></i>Atraso no envase (nº = dia de atraso)</span><span><i style="background:var(--vermelho)"></i>Hoje</span></div></div>
         <div class="gt-scroll" id="cjGantt"></div>
       </div>
-      <div class="footer"><span>Preparo: Fatiada 7 dias, demais 15 dias • Envase: lead time por embalagem • Nível do tanque = saldo (kg útil − kg envasado)</span><span>V50 • Controle Cereja • Atualização automática 5 min</span></div>
+      <div class="footer"><span>Preparo: Fatiada 7 dias, demais 15 dias • Envase: lead time por embalagem • Nível do tanque = saldo (kg útil − kg envasado)</span><span>V51 • Controle Cereja • Atualização automática 5 min</span></div>
     </section>
     <section class="apont-view" id="apontView">
       <div class="ap-filtros">
@@ -540,7 +543,7 @@ body.smartphone.has-menu .app{margin-left:0}
           <div class="empty" id="apEmpty" style="display:none">Nenhum apontamento encontrado com esses filtros.</div>
         </div>
       </div>
-      <div class="footer"><span>Fonte: BASE APONTAMENTO PCP (aba APONTAMENTOS, enviada ao salvar) • clique num apontamento para ver tudo dele (produção + paradas)</span><span>V50 • Apontamentos • Atualização automática 5 min</span></div>
+      <div class="footer"><span>Fonte: BASE APONTAMENTO PCP (aba APONTAMENTOS, enviada ao salvar) • clique num apontamento para ver tudo dele (produção + paradas)</span><span>V51 • Apontamentos • Atualização automática 5 min</span></div>
     </section>
 </div>
 <div id="loginPainel" role="dialog" aria-modal="true" aria-labelledby="loginTitulo">
@@ -707,6 +710,19 @@ function searchMatches(r){
   return !q||(`${r.op} ${r.codigo} ${r.lote} ${r.descricao} ${r.dataOrdem} ${r.dataInicio} ${r.dataFim} ${r.obs} ${r.setor} ${r.supervisor} ${r.status}`).toUpperCase().includes(q);
 }
 
+// V51: Código e Nº OP com busca exata (ignora zeros à esquerda e espaços)
+function chaveExata(v){
+  const s=clean(v); if(!s) return "";
+  const n=Number(s.replace(",","."));
+  if(!isNaN(n) && Number.isInteger(n)) return String(n);
+  return s.toUpperCase();
+}
+function exatoMatches(r){
+  const c=chaveExata(document.getElementById("fCodigo").value);
+  const o=chaveExata(document.getElementById("fOp").value);
+  return (!c||chaveExata(r.codigo)===c)&&(!o||chaveExata(r.op)===o);
+}
+
 // Filtro de período: Dt Início da OP >= "Dt Início a partir de" e Dt Fim da OP <= "Dt Fim até".
 // OP ainda sem Dt Fim usa a Dt Início para o limite final, para não sumir com as ordens em aberto.
 function dayNum(d){return d ? Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) : null;}
@@ -735,7 +751,7 @@ function filterContext({ignoreStatus=false,ignoreSector=false,ignoreSupervisor=f
     const statusOk=ignoreStatus||!selectedStatuses.size||selectedStatuses.has(r.status);
     const sectorOk=ignoreSector||!selectedSectors.size||selectedSectors.has(r.setor);
     const supervisorOk=ignoreSupervisor||!selectedSupervisors.size||selectedSupervisors.has(r.supervisor);
-    return statusOk&&sectorOk&&supervisorOk&&periodoMatches(r)&&searchMatches(r);
+    return statusOk&&sectorOk&&supervisorOk&&periodoMatches(r)&&exatoMatches(r)&&searchMatches(r);
   });
 }
 
@@ -1740,6 +1756,7 @@ function toggleSmartphone(){
   document.getElementById("phoneBtn").textContent=active?"▣ Sair do Smartphone":"▣ Modo Smartphone";
 }
 document.getElementById("search").addEventListener("input",renderAll);
+["fCodigo","fOp"].forEach(id=>document.getElementById(id).addEventListener("input",renderAll));
 ["fDtInicio","fDtFim"].forEach(id=>document.getElementById(id).addEventListener("change",renderAll));
 
 // ===== V48: senha do painel (validada no Apps Script; a senha não fica no GitHub) =====
