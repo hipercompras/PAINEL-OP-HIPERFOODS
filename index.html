@@ -512,6 +512,28 @@ body.smartphone .kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))!importa
 .ap-principais .filter-field label{font-size:10.5px}
 .actions .btn,.ap-btns .btn{font-size:12.5px;padding:5px 11px}
 .connection{font-size:11px}
+
+/* V53.5: tanques proporcionais (menores), textos maiores, timeline mais alta */
+.tank-svgwrap{max-width:clamp(76px,calc((100vh - 560px) * .5),125px)!important}
+.tank-badge{padding:4px 8px 5px}
+.tb-date,.tank-badge small,.tank-badge div{font-size:10px!important}
+.tb-count{font-size:14px!important}
+.tank-name{font-size:13px}
+.tank-name small{font-size:9px!important}
+.tank-info{padding:5px 8px!important}
+.ti-row{font-size:10.5px!important;line-height:1.4}
+.ti-rest{font-size:11px}
+.ti-bar{height:6px}
+.gt-cell,.gt-label,.gt-bars{height:clamp(17px,calc((100vh - 600px) / 13),26px)}
+.gt-bar{top:calc(50% - 8px);height:16px;font-size:9.5px}
+.gt-label{font-size:11px}
+@media(max-height:800px){.tb-date,.tank-badge small,.tank-badge div{font-size:8.5px!important}.tb-count{font-size:12px!important}.tank-name{font-size:11px}.tank-name small{font-size:8px!important}.tank-info{padding:3px 6px!important}.ti-row{font-size:9px!important;line-height:1.3}.ti-rest{font-size:9.5px}}
+.cj-kpi{padding:4px 10px!important}
+.cj-kpi span,.cj-tipo span{font-size:10px!important}
+.cj-kpi b{font-size:16px!important}
+.cj-tipo b{font-size:15px}
+.cj-kpi small,.cj-tipo small{font-size:10px!important}
+.cj-sec-tit{font-size:10.5px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
