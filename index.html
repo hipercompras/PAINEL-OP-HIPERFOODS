@@ -534,6 +534,14 @@ body.smartphone .kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))!importa
 .cj-tipo b{font-size:15px}
 .cj-kpi small,.cj-tipo small{font-size:10px!important}
 .cj-sec-tit{font-size:10.5px}
+
+/* V53.6: tanques e balão de datas um pouco maiores */
+.tank-svgwrap{max-width:clamp(76px,calc((100vh - 540px) * .5),142px)!important}
+.tank-badge{padding:5px 10px 6px}
+.tb-date,.tank-badge small,.tank-badge div{font-size:11px!important;line-height:1.25!important}
+.tb-count{font-size:15px!important}
+.tb-count small{font-size:10px!important}
+.gt-cell,.gt-label,.gt-bars{height:clamp(17px,calc((100vh - 655px) / 13),26px)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
