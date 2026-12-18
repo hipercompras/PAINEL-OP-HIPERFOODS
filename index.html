@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Painel de Ordens de Produção - V51</title>
+<title>Painel de Ordens de Produção - V53</title>
 <style>
 :root {
   --verde:#064d36; --verde2:#0b6548; --verde3:#eaf5ec; --amarelo:#ffb617;
@@ -370,6 +370,7 @@ body.smartphone.has-menu .app{margin-left:0}
 .cj-kpi span{font-size:9.5px!important}
 .cj-kpi b{font-size:16px!important;margin-top:0!important}
 .cj-kpi small{font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cj-sec-tit{font-size:11px;font-weight:950;text-transform:uppercase;letter-spacing:.4px;color:var(--verde);margin:6px 0 4px}
 .cj-tipos{display:flex;flex-wrap:wrap;gap:6px}
 .cj-tipo{display:flex;align-items:center;gap:7px;min-width:0;flex:1 1 150px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--tc,#0b6548);border-radius:10px;padding:4px 10px;box-shadow:var(--shadow)}
 .cj-tipo .cj-ic{flex:0 0 24px;width:24px;height:24px}
@@ -397,6 +398,47 @@ body.smartphone .cj-tipo{flex-basis:45%}
 .cm-scroll{overflow-x:auto}
 .cm-items{min-width:720px}
 .cj-card{width:min(1000px,100%)}
+
+/* V53: Cereja compacta (tudo numa tela) */
+body.view-cereja .cereja-view{gap:5px;padding-top:4px}
+.cj-sec-tit{font-size:9.5px;margin:0 0 2px;letter-spacing:.5px}
+.cj-tipos,.cj-kpis{gap:5px!important}
+.cj-tipo{padding:2px 8px;gap:6px;border-radius:8px}
+.cj-tipo .cj-ic{flex-basis:18px;width:18px;height:18px}
+.cj-tipo .cj-tx{display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
+.cj-tipo small{flex:1 1 0;min-width:0}
+.cj-tipo span{font-size:9px}
+.cj-tipo b{font-size:13px}
+.cj-tipo small{font-size:9px}
+.cj-kpi{padding:3px 9px!important;border-radius:8px!important;display:flex;align-items:baseline;flex-wrap:wrap;column-gap:7px}
+.cj-kpi span{font-size:9px!important}
+.cj-kpi b{font-size:14px!important;display:inline!important}
+.cj-kpi small{font-size:9px!important;margin-top:0;flex:1 1 0;min-width:0}
+.cj-kpi{flex-wrap:nowrap!important;white-space:nowrap}
+.cj-kpi.kpi-atraso small{white-space:nowrap}
+.cj-floor{padding:8px 10px 8px!important}
+.cj-grid{gap:6px}
+.tank{gap:3px}
+.tank-badge{min-height:0;padding:3px 6px 4px;border-radius:9px;font-size:9px}
+.tank-badge::after{bottom:-5px;width:8px;height:8px}
+.tb-count{font-size:12px!important}
+.tb-count small{font-size:8.5px!important}
+.tb-date,.tank-badge small,.tank-badge div{font-size:8.5px!important;line-height:1.15!important}
+.tank-svgwrap{max-width:clamp(56px,calc((100vh - 590px) * .6),150px)}
+.tank-name{font-size:11px}
+.tank-name small{font-size:8px!important}
+.tank-info{padding:3px 6px!important;border-radius:8px}
+.ti-row{font-size:9px!important;line-height:1.3}
+.ti-bar{height:5px;margin:2px 0 1px}
+.ti-rest{font-size:9.5px}
+.cj-gantt{padding:6px 10px}
+.gt-head{margin-bottom:3px}
+.gt-head .panel-title{font-size:11px}
+.gt-legend{font-size:9.5px;gap:9px}
+.gt{font-size:9.5px}
+.gt-cell,.gt-label,.gt-bars{height:17px}
+.gt-day{height:22px;font-size:8.5px;padding-top:1px;line-height:1.1}
+.gt-bar{top:1px;height:15px;font-size:8.5px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
@@ -481,7 +523,7 @@ body.smartphone .cj-tipo{flex-basis:45%}
       </div>
       <div class="footer">
         <span id="recordInfo"></span>
-        <span>V51 • Busca exata por Código e OP • Saldo a Produzir • Qtd Final abre os apontamentos da OP • Apontamentos • Senha • Controle Cereja • Exportar Excel • Filtro por período • Atualização automática 5 min</span>
+        <span>V53 • Busca exata por Código e OP • Saldo a Produzir • Qtd Final abre os apontamentos da OP • Apontamentos • Senha • Controle Cereja • Exportar Excel • Filtro por período • Atualização automática 5 min</span>
       </div>
     </main>
   </div>
@@ -500,7 +542,9 @@ body.smartphone .cj-tipo{flex-basis:45%}
           <span style="color:#7b857f">Clique no tanque para ver os itens</span>
         </div>
       </div>
+      <div class="cj-sec-tit">Kg programados</div>
       <div class="cj-tipos" id="cjTipos"></div>
+      <div class="cj-sec-tit">Status da produção</div>
       <div class="cj-kpis" id="cjKpis"></div>
       <div class="cj-floor"><div class="cj-grid" id="cjGrid"></div></div>
       <div class="cj-gantt">
@@ -508,7 +552,7 @@ body.smartphone .cj-tipo{flex-basis:45%}
           <div class="gt-legend"><span><i style="background:#e07b00"></i>Preparo (início → pronto p/ envase)</span><span><i style="background:#17a259"></i>Envase (lead time da embalagem)</span><span><i style="background:#c00000"></i>Atraso no envase (nº = dia de atraso)</span><span><i style="background:var(--vermelho)"></i>Hoje</span></div></div>
         <div class="gt-scroll" id="cjGantt"></div>
       </div>
-      <div class="footer"><span>Preparo: Fatiada 7 dias, demais 15 dias • Envase: lead time por embalagem • Nível do tanque = saldo (kg útil − kg envasado)</span><span>V51 • Controle Cereja • Atualização automática 5 min</span></div>
+      <div class="footer"><span>Preparo: Fatiada 7 dias, demais 15 dias • Envase: lead time por embalagem • Nível do tanque = saldo (kg útil − kg envasado)</span><span>V53 • Títulos KG PROGRAMADOS / STATUS DA PRODUÇÃO • Controle Cereja • Atualização automática 5 min</span></div>
     </section>
     <section class="apont-view" id="apontView">
       <div class="ap-filtros">
@@ -558,7 +602,7 @@ body.smartphone .cj-tipo{flex-basis:45%}
           <div class="empty" id="apEmpty" style="display:none">Nenhum apontamento encontrado com esses filtros.</div>
         </div>
       </div>
-      <div class="footer"><span>Fonte: BASE APONTAMENTO PCP (aba APONTAMENTOS, enviada ao salvar) • clique num apontamento para ver tudo dele (produção + paradas)</span><span>V51 • Apontamentos • Atualização automática 5 min</span></div>
+      <div class="footer"><span>Fonte: BASE APONTAMENTO PCP (aba APONTAMENTOS, enviada ao salvar) • clique num apontamento para ver tudo dele (produção + paradas)</span><span>V53 • Apontamentos • Atualização automática 5 min</span></div>
     </section>
 </div>
 <div id="loginPainel" role="dialog" aria-modal="true" aria-labelledby="loginTitulo">
@@ -1432,7 +1476,7 @@ function cjSituacao(t){
   }
   const nivel=t.pctSaldo;
   const dias=Math.round((env-hoje)/DIA_MS);
-  if(hoje<ini){const n=Math.round((ini-hoje)/DIA_MS); return {cls:"st-aguard",txt:"Aguardando início",cont:`${n} <small>${n===1?"DIA":"DIAS"} P/ INICIAR</small>`,sub:"",dias,cor:"#1266d6",nivel};}
+  if(hoje<ini){const n=Math.round((ini-hoje)/DIA_MS); return {cls:"st-aguard",txt:"Aguardando início",cont:`${n} <small>${n===1?"DIA":"DIAS"} P/ INICIAR</small>`,sub:"início "+cjDataCurta(t.inicio),dias,cor:"#1266d6",nivel:0};}
   if(dias>0) return {cls:"st-prep",txt:"Em preparo",cont:`${dias} <small>${dias===1?"DIA":"DIAS"} P/ ENVASE</small>`,sub:`dia ${Math.round((hoje-ini)/DIA_MS)+1} de ${Math.round((env-ini)/DIA_MS)} · cor ${Math.round(cjProgCor(ini,env,hoje)*100)}%`,dias,cor:"#f0a020",nivel,
     prog:cjProgCor(ini,env,hoje)};
   if(!fimEnv) return {cls:"st-pronto",txt:"Pronto p/ envase",cont:dias===0?"PRONTO HOJE":"PRONTO",sub:dias<0?`há ${-dias} ${-dias===1?"dia":"dias"}`:"",dias,cor:"#17a259",nivel};
@@ -1557,8 +1601,10 @@ function renderCereja(){
   const grid=document.getElementById("cjGrid"); if(!grid) return;
   const lista=cerejaTanques;
   const subEl=document.getElementById("cjSub");
-  subEl.textContent=cerejaFonte;
-  subEl.classList.toggle("warn",/referência/i.test(cerejaFonte));
+  const cjAviso=/referência/i.test(cerejaFonte);
+  subEl.textContent=cjAviso?cerejaFonte:"";
+  subEl.style.display=cjAviso?"":"none";
+  subEl.classList.toggle("warn",cjAviso);
   if(!lista.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">Sem dados dos tanques.</div>';document.getElementById("cjKpis").innerHTML="";document.getElementById("cjTipos").innerHTML="";document.getElementById("cjGantt").innerHTML="";return;}
 
   const sits=lista.map(cjSituacao);
@@ -1589,13 +1635,14 @@ function renderCereja(){
   }));
 
   // indicadores
-  const ativos=lista.map((t,i)=>({t,s:sits[i]})).filter(x=>!["st-livre","st-envasado"].includes(x.s.cls));
+  const ativos=lista.map((t,i)=>({t,s:sits[i]})).filter(x=>!["st-livre","st-envasado","st-aguard"].includes(x.s.cls));
+  const nAguard=sits.filter(s=>s.cls==="st-aguard").length;
   const nPrep=sits.filter(s=>s.cls==="st-prep").length, nEnv=sits.filter(s=>s.cls==="st-envase"||s.cls==="st-pronto").length;
   const atrasados=lista.map((t,i)=>({t,s:sits[i]})).filter(x=>x.s.cls==="st-atraso").sort((a,b)=>b.s.atraso-a.s.atraso);
   const totEnv=ativos.reduce((s,x)=>s+x.t.envasado,0), totSaldo=ativos.reduce((s,x)=>s+x.t.saldo,0), totUtil=ativos.reduce((s,x)=>s+x.t.util,0);
   const prox=lista.map((t,i)=>({t,s:sits[i]})).filter(x=>x.s.cls==="st-prep").sort((a,b)=>a.s.dias-b.s.dias)[0];
   document.getElementById("cjKpis").innerHTML=`
-    <div class="cj-kpi"><span>Tanques ocupados</span><b>${ativos.length} / ${lista.length}</b><small>${lista.length-ativos.length} livre(s) ou envasado(s)</small></div>
+    <div class="cj-kpi"><span>Tanques ocupados</span><b>${ativos.length} / ${lista.length}</b><small>${nAguard?`${nAguard} aguardando início · `:""}${lista.length-ativos.length-nAguard} livre(s) ou envasado(s)</small></div>
     <div class="cj-kpi"><span>Em preparo</span><b style="color:#b86e00">${nPrep}</b><small>${prox?`próximo: ${cjEsc(prox.t.nome)} em ${prox.s.dias} dia(s)`:"nenhum em preparo"}</small></div>
     <div class="cj-kpi"><span>Em envase</span><b style="color:#0b8a43">${nEnv}</b><small>dentro do lead time</small></div>
     <div class="cj-kpi ${atrasados.length?"kpi-atraso":""}"><span>Atraso no envase</span><b>${atrasados.length}</b><small>${atrasados.length?atrasados.map(x=>`${cjEsc(x.t.nome.replace(/tanque\s*/i,"T-"))}: ${x.s.atraso}d`).join(" · "):"nenhum tanque atrasado"}</small></div>
