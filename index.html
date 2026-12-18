@@ -424,7 +424,7 @@ body.view-cereja .cereja-view{gap:5px;padding-top:4px}
 .tb-count{font-size:12px!important}
 .tb-count small{font-size:8.5px!important}
 .tb-date,.tank-badge small,.tank-badge div{font-size:8.5px!important;line-height:1.15!important}
-.tank-svgwrap{max-width:clamp(56px,calc((100vh - 625px) * .64),200px)}
+.tank-svgwrap{max-width:clamp(56px,calc((100vh - 585px) * .64),200px)}
 .tank-name{font-size:11px}
 .tank-name small{font-size:8px!important}
 .tank-info{padding:3px 6px!important;border-radius:8px}
@@ -439,6 +439,38 @@ body.view-cereja .cereja-view{gap:5px;padding-top:4px}
 .gt-cell,.gt-label,.gt-bars{height:17px}
 .gt-day{height:22px;font-size:8.5px;padding-top:1px;line-height:1.1}
 .gt-bar{top:1px;height:15px;font-size:8.5px}
+
+/* V53: topo compacto em todas as telas */
+.topbar{padding:3px 0 3px}
+.brand-logo{width:46px;height:40px}
+h1{font-size:18px}
+#updatedText{display:none}
+.actions{gap:5px}
+.actions .btn{font-size:11px;padding:4px 9px;border-radius:7px}
+.connection{font-size:10px;padding:3px 8px;border-radius:7px}
+/* V53: buscas, KPIs e cards menores em todas as telas */
+.kpi{min-height:0;padding:4px 8px;gap:6px;border-radius:9px}
+.kpi-icon{width:22px;height:22px;font-size:11px;border-radius:6px}
+.kpi-label{font-size:9.5px}
+.kpi-value{font-size:15px;margin-top:0}
+.kpi-strip{padding:5px 0 4px;gap:5px!important;grid-template-columns:repeat(auto-fit,minmax(112px,1fr))!important}
+body.smartphone .kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.kpi-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-actions{padding-top:5px}
+.ap-principais{padding:4px 8px;gap:8px;border-radius:9px}
+.ap-principais .filter-field label{font-size:9.5px}
+.ap-principais .filter-input{font-size:12px;font-weight:800;padding:4px 8px;border-width:1.5px;border-radius:7px}
+.ap-principais #apOp{width:110px}
+.ap-principais #apCod{width:160px}
+.ap-principais #apLote{width:120px}
+.ap-principais-tit{font-size:9px}
+.ap-filtros{padding:6px 10px;gap:5px}
+.ap-btns{gap:5px;align-items:center}
+.ap-btns .btn{font-size:11px;padding:4px 9px;border-radius:7px}
+.ap-kpis{gap:5px}
+.ap-kpi{padding:3px 10px;border-radius:8px;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.ap-kpi span{font-size:9px}
+.ap-kpi b{display:inline;font-size:14px;margin-top:0}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
