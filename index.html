@@ -364,6 +364,18 @@ body.smartphone.has-menu .app{margin-left:0}
 .cj-kpis{grid-template-columns:repeat(6,minmax(140px,1fr))}
 @media(max-width:1400px){.cj-kpis{grid-template-columns:repeat(3,minmax(140px,1fr))}}
 @media(max-width:760px){.cj-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* V52: kg por tipo de cereja (Tipo – Embalagem) */
+.cj-kpis{gap:6px!important}
+.cj-kpi{padding:5px 10px!important;border-radius:10px!important}
+.cj-kpi span{font-size:9.5px!important}
+.cj-kpi b{font-size:16px!important;margin-top:0!important}
+.cj-kpi small{font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cj-tipos{display:flex;flex-wrap:wrap;gap:6px}
+.cj-tipo{flex:1 1 140px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--tc,#0b6548);border-radius:10px;padding:4px 10px;box-shadow:var(--shadow)}
+.cj-tipo span{display:block;font-size:9.5px;text-transform:uppercase;font-weight:900;color:#4d5a52;letter-spacing:.2px}
+.cj-tipo b{display:block;font-size:16px;font-weight:950;color:var(--tc,#1c2c22);line-height:1.15}
+.cj-tipo small{display:block;font-size:10px;color:var(--cinza);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.smartphone .cj-tipo{flex-basis:45%}
 .cj-kpi.kpi-atraso{background:#fff1f1;border-color:#f3b4b4}
 .cj-kpi.kpi-atraso b{color:#c00000}
 .cj-kpi.kpi-atraso small{color:#a11;font-weight:800;white-space:normal}
@@ -486,6 +498,7 @@ body.smartphone.has-menu .app{margin-left:0}
           <span style="color:#7b857f">Clique no tanque para ver os itens</span>
         </div>
       </div>
+      <div class="cj-tipos" id="cjTipos"></div>
       <div class="cj-kpis" id="cjKpis"></div>
       <div class="cj-floor"><div class="cj-grid" id="cjGrid"></div></div>
       <div class="cj-gantt">
@@ -1544,7 +1557,7 @@ function renderCereja(){
   const subEl=document.getElementById("cjSub");
   subEl.textContent=cerejaFonte;
   subEl.classList.toggle("warn",/referência/i.test(cerejaFonte));
-  if(!lista.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">Sem dados dos tanques.</div>';document.getElementById("cjKpis").innerHTML="";document.getElementById("cjGantt").innerHTML="";return;}
+  if(!lista.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">Sem dados dos tanques.</div>';document.getElementById("cjKpis").innerHTML="";document.getElementById("cjTipos").innerHTML="";document.getElementById("cjGantt").innerHTML="";return;}
 
   const sits=lista.map(cjSituacao);
   grid.innerHTML=lista.map((t,i)=>{
@@ -1586,7 +1599,26 @@ function renderCereja(){
     <div class="cj-kpi ${atrasados.length?"kpi-atraso":""}"><span>Atraso no envase</span><b>${atrasados.length}</b><small>${atrasados.length?atrasados.map(x=>`${cjEsc(x.t.nome.replace(/tanque\s*/i,"T-"))}: ${x.s.atraso}d`).join(" · "):"nenhum tanque atrasado"}</small></div>
     <div class="cj-kpi"><span>Kg envasado</span><b>${cjKg(totEnv)} kg</b><small>apontamentos das OPs</small></div>
     <div class="cj-kpi"><span>Saldo nos tanques</span><b style="color:#0b6548">${cjKg(totSaldo)} kg</b><small>${totUtil?Math.round(totSaldo/totUtil*100):0}% de ${cjKg(totUtil)} kg úteis</small></div>`;
+  renderCjTipos(lista);
   renderGantt(lista);
+}
+
+// V52: KPI superior - kg de cereja por Tipo – Embalagem (Fatiada – Balde, Com Cabo – PET...), dados do Controle_Cereja
+const CJ_COR_TIPO={"FATIADA":"#c2410c","COM CABO":"#b91c1c","SEM CABO":"#be185d","AMARENA":"#5b21b6"};
+function renderCjTipos(lista){
+  const el=document.getElementById("cjTipos"); if(!el) return;
+  const g=new Map();
+  lista.forEach(t=>{
+    const tipo=clean(t.tipo), emb=clean(t.categoria);
+    if(!tipo && !emb) return;                      // tanque livre/sem tipo
+    const k=(tipo||"Sem tipo")+" – "+(emb||"Sem embalagem");
+    if(!g.has(k)) g.set(k,{k,tipo:tipo.toUpperCase(),util:0,saldo:0,n:0});
+    const x=g.get(k); x.util+=cjNum(t.util); x.saldo+=cjNum(t.saldo); x.n++;
+  });
+  const arr=[...g.values()].sort((a,b)=>b.util-a.util||a.k.localeCompare(b.k,"pt-BR"));
+  if(!arr.length){el.innerHTML="";return;}
+  el.innerHTML=arr.map(x=>`<div class="cj-tipo" style="--tc:${CJ_COR_TIPO[x.tipo]||"#0b6548"}" title="Soma do kg útil dos tanques deste tipo">
+      <span>${cjEsc(x.k)}</span><b>${cjKg(Math.round(x.util))} kg</b><small>saldo ${cjKg(Math.round(x.saldo))} kg · ${x.n} tanque${x.n>1?"s":""}</small></div>`).join("");
 }
 
 function renderGantt(lista){
