@@ -371,7 +371,9 @@ body.smartphone.has-menu .app{margin-left:0}
 .cj-kpi b{font-size:16px!important;margin-top:0!important}
 .cj-kpi small{font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cj-tipos{display:flex;flex-wrap:wrap;gap:6px}
-.cj-tipo{flex:1 1 140px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--tc,#0b6548);border-radius:10px;padding:4px 10px;box-shadow:var(--shadow)}
+.cj-tipo{display:flex;align-items:center;gap:7px;min-width:0;flex:1 1 150px;background:#fff;border:1px solid var(--linha);border-left:4px solid var(--tc,#0b6548);border-radius:10px;padding:4px 10px;box-shadow:var(--shadow)}
+.cj-tipo .cj-ic{flex:0 0 24px;width:24px;height:24px}
+.cj-tipo .cj-tx{min-width:0;flex:1}
 .cj-tipo span{display:block;font-size:9.5px;text-transform:uppercase;font-weight:900;color:#4d5a52;letter-spacing:.2px}
 .cj-tipo b{display:block;font-size:16px;font-weight:950;color:var(--tc,#1c2c22);line-height:1.15}
 .cj-tipo small{display:block;font-size:10px;color:var(--cinza);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1605,6 +1607,13 @@ function renderCereja(){
 
 // V52: KPI superior - kg de cereja por Tipo – Embalagem (Fatiada – Balde, Com Cabo – PET...), dados do Controle_Cereja
 const CJ_COR_TIPO={"FATIADA":"#c2410c","COM CABO":"#b91c1c","SEM CABO":"#be185d","AMARENA":"#5b21b6"};
+const CJ_CABO='<path d="M17 3c.5 5-1 9-4 13" stroke="#3f6b2a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M17 4c3-2.5 7-2.5 10-.5-3 2.6-7 2.6-10 .5z" fill="#4c8a2e"/>';
+const CJ_ICONE={
+  "COM CABO":'<svg class="cj-ic" viewBox="0 0 32 32">'+CJ_CABO+'<circle cx="13" cy="21.5" r="8" fill="#c8102e"/><circle cx="10.4" cy="18.8" r="2" fill="#fff" opacity=".55"/></svg>',
+  "SEM CABO":'<svg class="cj-ic" viewBox="0 0 32 32"><circle cx="16" cy="17.5" r="10" fill="#d61f45"/><path d="M14 8.5q2 2 4 0" stroke="#8a0f26" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="12.5" cy="14" r="2.4" fill="#fff" opacity=".55"/></svg>',
+  "AMARENA":'<svg class="cj-ic" viewBox="0 0 32 32">'+CJ_CABO+'<circle cx="13" cy="21.5" r="8" fill="#5b1a5e"/><circle cx="10.4" cy="18.8" r="2" fill="#fff" opacity=".45"/></svg>',
+  "FATIADA":'<svg class="cj-ic" viewBox="0 0 32 32"><path d="M14.5 7a10 10 0 0 0 0 20z" fill="#c8102e"/><path d="M14.5 11a6 6 0 0 0 0 12z" fill="#f47a8a"/><ellipse cx="13.2" cy="17" rx="1.6" ry="2.4" fill="#e9c46a"/><path d="M17.5 7a10 10 0 0 1 0 20z" fill="#c8102e"/><path d="M17.5 11a6 6 0 0 1 0 12z" fill="#f47a8a"/><circle cx="9" cy="12" r="1.6" fill="#fff" opacity=".5"/></svg>'
+};
 function renderCjTipos(lista){
   const el=document.getElementById("cjTipos"); if(!el) return;
   const g=new Map();
@@ -1618,7 +1627,7 @@ function renderCjTipos(lista){
   const arr=[...g.values()].sort((a,b)=>b.util-a.util||a.k.localeCompare(b.k,"pt-BR"));
   if(!arr.length){el.innerHTML="";return;}
   el.innerHTML=arr.map(x=>`<div class="cj-tipo" style="--tc:${CJ_COR_TIPO[x.tipo]||"#0b6548"}" title="Soma do kg útil dos tanques deste tipo">
-      <span>${cjEsc(x.k)}</span><b>${cjKg(Math.round(x.util))} kg</b><small>saldo ${cjKg(Math.round(x.saldo))} kg · ${x.n} tanque${x.n>1?"s":""}</small></div>`).join("");
+      ${CJ_ICONE[x.tipo]||""}<div class="cj-tx"><span>${cjEsc(x.k)}</span><b>${cjKg(Math.round(x.util))} kg</b><small>saldo ${cjKg(Math.round(x.saldo))} kg · ${x.n} tanque${x.n>1?"s":""}</small></div></div>`).join("");
 }
 
 function renderGantt(lista){
